@@ -1,6 +1,8 @@
 # EXPOSIA ZISWAF
 ## Product Requirements & Technical Architecture
-**Dokumen dasar pengembangan | Versi 1.3 | 31 Desember 2026**
+**Dokumen dasar pengembangan | Versi 1.4 | 31 Desember 2026**
+
+**Tahap 0 ditutup pada 31 Desember 2026.** Tahap 1 menunggu persetujuan pemilik proyek.
 
 ---
 
@@ -496,22 +498,30 @@ Kerjakan bertahap. Jangan membuat seluruh fitur sekaligus sebelum fondasi dan at
 
 Phase 0 memastikan lingkungan kerja siap untuk Tahap 1. Pemeriksaan dilakukan sebelum membuat struktur aplikasi, memasang dependensi proyek, atau melakukan deployment.
 
-**Daftar pemeriksaan**
+**Hasil enam pemeriksaan**
 
 | Area | Yang diperiksa | Status | Bukti dan tindak lanjut |
 |---|---|---|---|
-| Lingkungan kerja | Pilih lokal, cloud, atau keduanya. Tentukan cara menyimpan perubahan dan melanjutkan pekerjaan dari perangkat lain. | Siap | 31 Desember 2026. Pemilik memilih Full Cloud. Workspace Debian 13 (x86_64) dapat dibaca dan ditulis. Pengembangan lokal opsional. Setelah disetujui, simpan perubahan sebagai commit di satu repositori privat GitHub. Saat pindah perangkat atau sesi, lanjutkan dari commit terakhir di GitHub. |
-| Git dan repository | Cek `git --version`. Untuk proyek baru, catat rencana lokasi repository dan akses yang diperlukan. Jika repository sudah ada, periksa cabang aktif, perubahan lokal, dan tujuan push. | Siap | 31 Desember 2026. Git 2.56.1 tersedia. Akun GitHub `hand24guns` terhubung. Pemilik meminta commit dan push dokumen ke repositori privat `hand24guns/exposia-ziswaf` pada Tahap 0. Saat pemeriksaan awal, repositori baru belum tersedia melalui konektor. Verifikasi akses baca dan tulis dengan memeriksa commit serta isi dokumen di GitHub. Pekerjaan aplikasi tetap menunggu persetujuan Tahap 1. |
-| Node.js dan paket | Cek `node --version`, versi pengelola paket, dan akses ke registry. Verifikasi kompatibilitas dengan alat pada Bagian 7.1 sebelum mengunci versi dependensi pada Tahap 1. | Siap | 31 Desember 2026. Node.js 24.24.0 LTS dan npm 11.21.3 tersedia. `npm ping` ke `registry.npmjs.org` berhasil. Metadata 20 paket terbaca dan 26 pemeriksaan persyaratan versi lulus. Permintaan HEAD ke arsip Vue, Vite, TypeScript dan vite-plugin-pwa mendapat HTTP 200. Peringatan npm tentang `http-proxy` tidak menghambat akses. Pada Tahap 1, periksa kembali versi sebelum menguncinya, lalu uji instalasi dan build. |
-| Pengujian | Tentukan cara menguji ketiga target secara terpisah dengan alamat lokal. Pastikan tersedia browser untuk menguji IndexedDB, Service Worker, dan penggunaan tanpa jaringan. | Siap | 31 Desember 2026. Halaman uji lokal untuk Landing `http://localhost:4173/`, Offline `http://localhost:4174/` dan Online `http://localhost:4175/register` lulus di desktop dan emulasi HP. Playwright 1.62.1 menjalankan Chromium 158 sementara dalam satu sesi dengan server uji. IndexedDB, cache dan Service Worker terpisah per origin. Saat jaringan diputus, halaman Offline terbuka dari cache di tab baru dan perubahan data bertahan setelah muat ulang. Browser cloud terpisah tidak dapat menjangkau server lokal. Pratinjau di HP fisik belum diuji. Pengujian ini memeriksa lingkungan. Alur login dan registrasi serta instalasi PWA diuji setelah implementasi. |
-| Cloudflare | Catat akses yang diperlukan untuk Workers, Static Assets dan D1 beserta tahap penggunaannya. | Siap | 31 Desember 2026. Kebutuhan akses dan opsi integrasi GitHub tercatat di Bagian 3.5. Verifikasi izin D1 saat membutuhkan akses jarak jauh pada Tahap 7. Verifikasi hak deployment, zona dan HTTPS pada Tahap 8. |
-| Keputusan terbuka | Tinjau keputusan yang tersisa di Bagian 15 dan tandai yang memengaruhi fondasi. | Belum diperiksa | — |
+| Lingkungan kerja | Tempat pengembangan dan cara berpindah perangkat | Siap | Pemilik memilih Full Cloud. Workspace Debian 13 (x86_64) dapat dibaca dan ditulis. Pengembangan lokal opsional. Lanjutkan pekerjaan dari revisi terbaru di GitHub. |
+| Git dan repository | Versi Git, cabang, perubahan lokal dan tujuan push | Siap | Git 2.56.1. Repositori privat `hand24guns/exposia-ziswaf` menggunakan `main`. Akses baca dan tulis melalui GitHub Web teruji. Isi dokumen v1.3 pada [commit fe12845](https://github.com/hand24guns/exposia-ziswaf/commit/fe12845640f09b016a138a10e19b9e97f50a54e3) cocok dengan salinan kerja saat diperiksa. |
+| Node.js dan paket | Runtime, npm, akses registry dan kompatibilitas awal | Siap | Node.js 24.24.0 LTS dan npm 11.21.3. `npm ping` berhasil. Metadata 20 paket terbaca dan 26 pemeriksaan versi lulus. Arsip Vue, Vite, TypeScript dan vite-plugin-pwa merespons HTTP 200. Peringatan `http-proxy` tidak menghalangi akses. |
+| Pengujian | Tiga origin, isolasi data dan penggunaan tanpa jaringan | Siap | Playwright 1.62.1 dan Chromium 158 sementara menjalankan halaman uji pada port 4173, 4174 dan 4175 di desktop serta emulasi HP. IndexedDB, cache dan Service Worker terisolasi. Halaman Offline terbuka di tab baru dan data uji bertahan setelah dimuat ulang tanpa jaringan. |
+| Cloudflare | Kebutuhan akses Workers, Static Assets, D1 dan domain | Siap | Pemetaan akses dan opsi integrasi GitHub tercatat di Bagian 3.5. Verifikasi hak D1 saat akses jarak jauh diperlukan pada Tahap 7. Periksa izin deployment, zona dan HTTPS pada Tahap 8. |
+| Keputusan terbuka | Dampak setiap keputusan terhadap fondasi dan waktu konfirmasi | Siap | Sembilan pertanyaan di Bagian 15 sudah dipetakan. Pemilik belum menetapkan jawabannya. Struktur proyek dan tiga target build dapat disiapkan tanpa mengunci kebijakan tersebut. |
 
 Perbarui status setiap baris saat pemeriksaan berlangsung. Gunakan `Siap`, `Terhambat`, `Belum diperiksa`, atau `Ditunda`. Untuk hal yang ditunda, catat alasan dan tahap saat keputusan diperlukan. Sertakan bukti singkat tanpa kredensial atau token.
 
 **Syarat masuk Tahap 1**
 
 Verifikasi semua prasyarat yang diperlukan untuk membangun fondasi. Jika masih ada kendala yang menghalangi Tahap 1, laporkan dampak dan langkah penyelesaiannya. Setelah prasyarat terpenuhi, sampaikan hasil Phase 0 dan tunggu persetujuan pemilik proyek sebelum memulai Tahap 1.
+
+**Kesimpulan pemeriksaan**
+
+Keenam pemeriksaan selesai. Tidak ada kendala yang menghalangi dimulainya fondasi setelah pemilik memberi persetujuan. Pekerjaan di repositori pada Tahap 0 hanya mencakup dokumen arsitektur.
+
+- **Riwayat Git.** Gunakan `main` di GitHub sebagai acuan. Salinan lokal dibuat terpisah sehingga ID commit berbeda. Konektor GitHub belum dapat membaca repositori privat dan Git di terminal belum terautentikasi. Saat akses Git langsung tersedia, ambil riwayat dari GitHub sebelum mengirim perubahan. Jangan menimpa riwayat remote dengan salinan lokal.
+- **Batas pengujian.** Server dan browser uji berjalan dalam satu sesi. Browser cloud terpisah tidak dapat menjangkau server lokal. Pengujian memakai halaman sementara, termasuk `/register` pada port 4175. Alur `/login` dan **Daftar** di Bagian 3.1, instalasi PWA dan penggunaan pada perangkat fisik masih perlu diuji setelah implementasi.
+- **Batas penutupan.** Pemasangan dependensi proyek, penguncian versi, pemeriksaan tipe, pengujian kode dan build aplikasi belum dilakukan. Kriteria penerimaan di Bagian 16 tetap berlaku. Belum ada deployment atau perubahan DNS.
 
 ### Tahap 1: Repository dan fondasi
 - Siapkan monorepo atau struktur repository yang disepakati.
@@ -604,19 +614,25 @@ AI Agent wajib mengikuti aturan berikut:
 
 ## 15. Keputusan yang Masih Harus Ditetapkan
 
-Hal berikut belum boleh diasumsikan oleh agent:
+Kesembilan pertanyaan di bawah ini masih menunggu keputusan pemilik. Kolom terakhir menunjukkan kapan jawabannya dibutuhkan. Jika pekerjaan yang bergantung pada suatu jawaban dimajukan, minta konfirmasi sebelum mengimplementasikannya.
 
-- Aturan nominal zakat fitrah dan sumber penetapannya.
-- Apakah nominal zakat fitrah uang mengikuti nilai tetap, pilihan lembaga, atau input bebas.
-- Detail kategori mustahik dan validasi penerima.
-- Mata uang dan format pembulatan.
-- Role dan izin pengguna yang dibutuhkan.
-- Apakah Online memiliki paket berlangganan, batas pengguna, atau batas data.
-- Batas ukuran file import dan kebijakan enkripsi backup.
-- Detail identitas organisasi pada laporan/cetakan.
-- Kebijakan retensi dan penghapusan data.
+**Dampak langsung pada Tahap 1.** Mata uang dan pembulatan memengaruhi tipe nominal. Hak akses memengaruhi kontrak pengguna dan izin. Struktur proyek, tiga target build dan tipe yang sudah disepakati seperti UUID, arah transaksi dan jenis aset dapat dikerjakan tanpa jawaban tersebut. Konfirmasikan butir 4 dan 5 sebelum menetapkan bagian skema yang bergantung padanya.
 
-Buat daftar keputusan ini sebagai backlog pertanyaan. Jangan mengunci aturan fikih atau kebijakan lembaga berdasarkan tebakan teknis.
+| No. | Pertanyaan untuk pemilik | Bagian yang bergantung pada jawaban | Waktu konfirmasi |
+|---|---|---|---|
+| 1 | Siapa yang menetapkan besaran zakat fitrah, apa sumbernya dan untuk periode mana berlaku? | Acuan nominal dan validasi zakat fitrah | Tahap 4, sebelum menerapkan perhitungan atau validasi besaran. |
+| 2 | Untuk zakat fitrah uang, apakah nominalnya tetap, dipilih dari ketentuan lembaga atau diisi bebas? | Cara input dan validasi nominal per transaksi | Tahap 4, sebelum membuat formulir penerimaan. |
+| 3 | Kategori mustahik apa yang dipakai dan data apa yang wajib diperiksa untuk penerima individu atau kelompok? | Kategori penerima dan validasi penyaluran | Tahap 4, sebelum menetapkan skema penerima dan aturan penyaluran. |
+| 4 | Mata uang dan satuan apa yang digunakan untuk menyimpan nominal? Kapan dan bagaimana nominal dibulatkan? | Tipe nominal, ketelitian nilai, validasi dan total laporan | Tahap 1 jika tipe nominal mulai ditetapkan. Putuskan sebelum menetapkan format penyimpanan uang. |
+| 5 | Peran apa yang dibutuhkan di tiap edisi? Siapa yang boleh mencatat, membatalkan, melihat laporan, mengelola pengguna dan memindahkan data? | Kontrak izin, akses lokal dan otorisasi server | Tahap 1 jika kontrak izin mulai ditetapkan. Rincian Offline sebelum autentikasi Tahap 3 dan Online sebelum otorisasi Tahap 7. |
+| 6 | Apakah Online memiliki paket berlangganan, batas jumlah pengguna atau kuota data per organisasi? | Registrasi, pembatasan penggunaan dan informasi paket | Tahap 7 sebelum menerapkan batas layanan. Konfirmasi lebih awal jika paket akan ditampilkan di landing page Tahap 2. |
+| 7 | Berapa batas ukuran file impor dan bagaimana kebijakan enkripsi cadangan? | Format cadangan, validasi impor dan pemulihan | Tahap 6, sebelum menetapkan format akhir dan pemeriksaan file. |
+| 8 | Identitas organisasi apa yang wajib tampil pada laporan dan bukti cetak? | Pengaturan organisasi dan tata letak cetak | Tahap 5 sebelum membuat laporan, atau Tahap 3 jika kolom identitas sudah disimpan dalam pengaturan. |
+| 9 | Berapa lama setiap jenis data disimpan dan kapan penghapusan diperbolehkan? | Penyimpanan, migrasi, riwayat dan audit | Tahap 3 sebelum menetapkan skema penyimpanan lokal. Tinjau cakupan Online sebelum migrasi D1 pada Tahap 7. |
+
+Sampai ada keputusan baru, pertahankan aturan yang sudah disetujui. Catat jumlah orang yang ditanggung secara terpisah, pisahkan aset dan satuan dalam laporan, serta gunakan pembatalan dengan alasan dan jejak audit untuk transaksi. Jangan menetapkan aturan fikih atau kebijakan lembaga berdasarkan dugaan.
+
+Setelah pemilik menjawab, catat keputusan di bagian yang terkait dan perbarui daftar ini agar tidak ada dua aturan yang berbeda untuk hal yang sama.
 
 ## 16. Kriteria Penerimaan Arsitektur Awal
 
