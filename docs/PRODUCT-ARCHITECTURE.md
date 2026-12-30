@@ -1,0 +1,637 @@
+# EXPOSIA ZISWAF
+## Product Requirements & Technical Architecture
+**Dokumen dasar pengembangan | Versi 1.2 | 31 Desember 2026**
+
+---
+
+## 1. Tujuan Dokumen
+
+Dokumen ini menjadi acuan utama pengembangan EXPOSIA ZISWAF. Dokumen mencakup keputusan produk, kebutuhan fungsional, alur pengguna, arsitektur aplikasi, model data, aturan bisnis, keamanan, serta tahapan implementasi.
+
+AI Agent yang mengembangkan proyek wajib membaca dokumen ini sebelum membuat atau mengubah kode. Jika ada keputusan baru, perbarui dokumen ini agar tetap menjadi *single source of truth*.
+
+## 2. Ringkasan Produk
+
+**EXPOSIA ZISWAF** adalah aplikasi pencatatan dan pengelolaan administrasi ZISWAF yang sederhana, praktis, dan dapat digunakan dalam dua cara:
+
+1. **Offline Edition**: aplikasi PWA dengan data tersimpan secara lokal pada perangkat pengguna.
+2. **Online Edition**: aplikasi berbasis cloud, mendukung banyak organisasi/tenant dan akses dari beberapa perangkat.
+
+Keduanya menggunakan satu fondasi domain dan business logic bersama, tetapi memiliki entry point, autentikasi, serta adapter penyimpanan yang berbeda.
+
+Prinsip produk:
+- Mudah digunakan oleh pengelola ZISWAF dengan kemampuan teknis beragam.
+- Pencatatan penerimaan dan penyaluran harus jelas serta dapat ditelusuri.
+- Tidak mencampur satuan aset yang berbeda dalam laporan.
+- Offline tidak bergantung pada koneksi internet setelah aplikasi berhasil dipasang dan dibuka pertama kali.
+- Tidak ada sinkronisasi otomatis antara Offline dan Online.
+- Pemindahan data dilakukan secara manual melalui file JSON.
+- Data transaksi tidak dihapus permanen sebagai tindakan operasional biasa; gunakan pembatalan/void dan audit trail.
+
+### 2.1 Tampilan desktop, tablet, dan HP
+
+Desktop menjadi prioritas desain dan pengujian. Landing page serta kedua edisi aplikasi tetap responsif di tablet dan HP.
+
+- **Desktop.** Manfaatkan lebar layar agar petugas mudah membandingkan data, mengisi formulir dan membaca tabel. Urutan fokus mengikuti alur kerja dengan keyboard.
+- **Tablet dan HP.** Sesuaikan navigasi, jumlah kolom dan susunan formulir dengan lebar layar. Jaga agar tombol utama mudah disentuh dan keterangan kesalahan tetap terlihat.
+- **Tabel dan laporan.** Pertahankan akses ke rincian, satuan dan tindakan penting pada layar kecil. Jika tabel perlu digulir mendatar, batasi gulir pada area tabel.
+
+## 3. Struktur Domain dan Deployment
+
+Pemilik menetapkan ketiga alamat produksi pada 31 Desember 2026. Aktivasi DNS, HTTPS dan deployment dilakukan terpisah pada Tahap 8.
+
+| Target | Alamat produksi | Peran |
+|---|---|---|
+| Landing page | `https://amilin.exposia.web.id` | Informasi produk, promosi, dan pintu masuk pengguna |
+| Offline Edition | `https://amilin-off.exposia.web.id` | PWA dengan penyimpanan lokal |
+| Online Edition | `https://amilin-on.exposia.web.id` | Aplikasi cloud untuk banyak organisasi |
+
+Semua distribusi melalui iklan, QR code, WhatsApp, atau media sosial diarahkan ke landing page utama.
+
+### 3.1 Landing page
+
+Landing page adalah situs publik untuk:
+- Menjelaskan manfaat dan fitur EXPOSIA ZISWAF.
+- Menampilkan pilihan Offline dan Online.
+- Menyediakan panduan penggunaan dan instalasi.
+- Menyediakan tautan registrasi Online.
+- Menjadi tujuan utama campaign dan promosi.
+
+Atur tujuan tombol melalui konfigurasi setiap lingkungan. Di produksi, gunakan tujuan berikut.
+
+- **Gunakan Offline** membuka `https://amilin-off.exposia.web.id/`.
+- **Gunakan Online** membuka `https://amilin-on.exposia.web.id/register`.
+
+Untuk pengujian lokal, gunakan alamat pada daftar pemeriksaan Tahap 0. Pisahkan konfigurasi lokal, pratinjau dan produksi agar pengujian tidak mengarahkan pengguna ke produksi.
+
+Landing page tidak perlu mendeteksi apakah PWA sudah terpasang. Browser tidak menyediakan cara universal dan andal untuk mendeteksi instalasi PWA pada origin lain.
+
+### 3.2 Offline Edition
+
+- Pertahankan origin produksi `https://amilin-off.exposia.web.id` untuk instalasi PWA dan akses berikutnya.
+- Berbentuk PWA dan dapat di-install.
+- Data operasional disimpan di IndexedDB pada perangkat lokal.
+- Menggunakan autentikasi lokal.
+- Setelah aplikasi shell berhasil di-cache, fitur operasional dapat digunakan tanpa internet.
+- Tidak mengirim data operasional ke cloud.
+- Backup dan perpindahan data dilakukan manual menggunakan JSON.
+- Pengguna dapat membuka aplikasi melalui ikon PWA tanpa kembali ke landing page.
+
+PWA membutuhkan koneksi pada akses awal untuk memuat aplikasi dan memasang cache. Stabilitas origin sangat penting karena IndexedDB dan Service Worker terikat pada origin.
+
+### 3.3 Online Edition
+
+- Gunakan origin produksi `https://amilin-on.exposia.web.id` dengan jalur registrasi `/register`.
+- Menggunakan autentikasi server.
+- Mendukung banyak tenant/organisasi.
+- Data disimpan di cloud.
+- Dapat diakses dari beberapa perangkat.
+- Seluruh otorisasi tenant dilakukan di server.
+- Browser tidak boleh menjadi sumber kebenaran untuk `tenant_id`.
+
+### 3.4 Satu repository, tiga deployment target
+
+Gunakan satu repository dengan shared domain logic dan business logic. Landing page, Offline PWA, dan Online app memiliki entry point/build target terpisah.
+
+Jangan memaksakan ketiganya menjadi satu aplikasi runtime yang memilih mode melalui satu konfigurasi lokal. Pemisahan origin memberi batas yang lebih jelas untuk storage, service worker, autentikasi, dan deployment.
+
+### 3.5 Akses Cloudflare menurut tahap
+
+Pada Tahap 0, tim memetakan kebutuhan akses. Hak akun Cloudflare, status zona dan koneksi ke GitHub belum diverifikasi. Tidak ada perubahan DNS atau deployment pada tahap ini.
+
+| Kapan | Layanan | Akses dan pemeriksaan |
+|---|---|---|
+| Tahap 1–6 | Pengembangan lokal di workspace cloud | Build dan pengujian lokal ketiga target dapat berlangsung tanpa kredensial produksi. |
+| Tahap 7 | Workers dan D1 untuk Online | Uji API dan migrasi dengan D1 lokal lebih dulu. Jika memakai D1 jarak jauh, minta akses baca untuk pemeriksaan atau `D1 Edit` untuk membuat basis data dan menerapkan migrasi pada akun tujuan. Pisahkan data uji dari data produksi. |
+| Tahap 8 | Workers dan Static Assets | Verifikasi akun tujuan dan izin mengunggah Worker beserta asetnya, termasuk `Workers Scripts Edit`. Periksa konfigurasi build dan direktori hasil build tiap target. |
+| Tahap 8 | D1 produksi | Hubungkan D1 melalui binding pada Worker Online saja. Verifikasi basis data sasaran dan cadangan sebelum migrasi. Landing page dan Offline tidak memerlukan akses D1. |
+| Tahap 8 | Custom Domains dan HTTPS | Pastikan zona `exposia.web.id` aktif di akun tujuan dan pengelola memiliki hak memasang domain. Periksa catatan DNS yang sudah ada, terutama konflik CNAME. Pemasangan Custom Domain dapat membuat catatan DNS dan menerbitkan sertifikat. |
+
+**Opsi integrasi GitHub.** Workers Builds dapat menghubungkan satu repositori privat ke tiga Worker dengan konfigurasi build terpisah. Jika dipilih, batasi akses aplikasi Cloudflare Workers & Pages di GitHub ke `hand24guns/exposia-ziswaf`. Akses tersebut terpisah dari akses untuk mengirim commit dokumentasi.
+
+- Tentukan direktori kerja, perintah build dan berkas yang memicu build untuk tiap target. Sertakan paket bersama yang dipakai dan kecualikan perubahan yang hanya menyentuh `docs/`.
+- Untuk uji di HP, gunakan tautan pratinjau HTTPS dengan data uji. Pertahankan origin produksi Offline agar data pengguna tetap dapat diakses.
+- Tinjau izin token build, cakupan akun, cabang rilis dan aturan publikasi sebelum mengaktifkan integrasi. Jangan simpan token dalam repositori atau kode frontend. Aktifkan deployment produksi hanya pada tahap rilis yang disetujui.
+
+Rujukan teknis Cloudflare untuk [Workers dan Static Assets](https://developers.cloudflare.com/workers/static-assets/), [D1](https://developers.cloudflare.com/d1/get-started/), [izin API](https://developers.cloudflare.com/fundamentals/api/reference/permissions/), [Custom Domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/), [integrasi GitHub](https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/github-integration/), [konfigurasi Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/) dan [build monorepo](https://developers.cloudflare.com/workers/ci-cd/builds/advanced-setups/).
+
+## 4. Alur Pengguna
+
+### 4.1 Pengguna Offline
+
+1. Pengguna membuka landing page di `https://amilin.exposia.web.id`.
+2. Memilih **Gunakan Offline**.
+3. Di produksi, pengguna diarahkan ke `https://amilin-off.exposia.web.id/`.
+4. Pengguna memasang PWA melalui browser.
+5. Pengguna membuat akun lokal atau menyiapkan pengguna lokal.
+6. Aplikasi menyimpan data ke IndexedDB.
+7. Setelah app shell ter-cache, aplikasi dapat digunakan tanpa koneksi internet.
+8. Pengguna membuka aplikasi berikutnya melalui ikon PWA.
+
+Catatan:
+- Jika pengguna kembali membuka landing page, tombol Offline tetap mengarah ke PWA yang sama.
+- Jangan menjanjikan redirect otomatis berdasarkan status instalasi PWA.
+- Sediakan instruksi instalasi sesuai browser/perangkat.
+
+### 4.2 Pengguna Online
+
+1. Pengguna membuka landing page di `https://amilin.exposia.web.id`.
+2. Memilih **Gunakan Online**.
+3. Di produksi, pengguna diarahkan ke `https://amilin-on.exposia.web.id/register`.
+4. Pengguna mendaftarkan organisasi/tenant dan akun administrator.
+5. Server memvalidasi dan membuat tenant serta membership.
+6. Pengguna masuk ke dashboard Online.
+
+### 4.3 Migrasi Offline ke Online
+
+Migrasi tidak menggunakan sinkronisasi otomatis.
+
+1. Pada Offline, pengguna memilih Export Data.
+2. Aplikasi menghasilkan file JSON.
+3. Pengguna memindahkan file ke perangkat yang memiliki akses Online.
+4. Pada Online, administrator memilih Import Data.
+5. Server memvalidasi file dan memastikan pengguna berhak mengimpor ke tenant tersebut.
+6. Pengguna memilih Restore atau Merge.
+7. Aplikasi menampilkan ringkasan hasil dan konflik sebelum menyelesaikan proses.
+
+## 5. Ruang Lingkup Fungsional
+
+Aplikasi mencatat penerimaan dan penyaluran:
+
+| Jenis | Aset yang diterima/disalurkan |
+|---|---|
+| Zakat fitrah | Beras atau uang |
+| Zakat mal | Uang |
+| Infak | Uang |
+| Sedekah | Uang |
+| Wakaf | Barang |
+| Fidyah | Uang atau paket makanan |
+
+Fitur utama:
+- Dashboard ringkasan penerimaan dan penyaluran.
+- Pencatatan muzakki/pemberi.
+- Pencatatan penerimaan.
+- Pencatatan mustahik/penerima.
+- Pencatatan penyaluran.
+- Pengelolaan kelompok penerima.
+- Laporan dan filter periode/kategori/aset.
+- Cetak laporan dan bukti pencatatan yang relevan.
+- Export dan import JSON.
+- Manajemen pengguna.
+- Audit trail dan pembatalan transaksi.
+
+### 5.1 Zakat fitrah
+
+- Dapat dicatat dalam bentuk beras atau uang.
+- Satu muzakki dapat membayarkan zakat untuk beberapa orang dalam satu transaksi.
+- Jumlah orang yang ditanggung harus disimpan secara terpisah pada `covered_person_count`.
+- Jumlah beras atau nominal uang tetap dicatat pada item transaksi.
+- Jangan menyimpulkan jumlah orang hanya dari berat beras atau nominal uang.
+
+### 5.2 Zakat mal, infak, sedekah
+
+- Dicatat sebagai aset uang.
+- Nominal dicatat dalam satuan mata uang yang ditetapkan aplikasi.
+- Jangan menggabungkan kategori dalam laporan tanpa rincian kategori yang tetap dapat ditelusuri.
+
+### 5.3 Wakaf
+
+- Dicatat sebagai barang.
+- Simpan nama barang, kuantitas, satuan, dan keterangan.
+- Jangan memaksa semua barang menjadi nilai uang.
+- Jika nilai taksiran kelak diperlukan, jadikan field terpisah dan opsional, bukan pengganti kuantitas barang.
+
+### 5.4 Fidyah
+
+- Dapat dicatat dalam bentuk uang atau paket makanan.
+- Untuk makanan, simpan nama item, kuantitas, dan satuan/paket.
+- Laporan harus membedakan uang dan makanan.
+
+### 5.5 Penerima individu dan kelompok
+
+Penyaluran dapat dicatat:
+- Kepada satu individu; atau
+- Kepada kelompok penerima.
+
+Sistem harus menyimpan snapshot nama penerima/kelompok pada transaksi agar perubahan master data di kemudian hari tidak mengubah histori transaksi.
+
+## 6. Aturan Bisnis dan Integritas Data
+
+1. Setiap transaksi memiliki UUID.
+2. Transaksi memiliki arah `receipt` atau `distribution`.
+3. Kategori menentukan jenis aset yang diperbolehkan.
+4. Satu transaksi dapat memiliki satu atau beberapa item jika sesuai aturan kategori.
+5. Transaksi dan item-nya harus disimpan dalam satu transaksi database atomik.
+6. Jangan menghapus transaksi secara permanen dalam alur operasional normal. Gunakan status `void` dengan alasan dan audit log.
+7. Setiap perubahan penting harus dapat ditelusuri melalui audit log.
+8. Gunakan snapshot nama pihak pada transaksi.
+9. Validasi aturan bisnis dilakukan pada service/domain layer, bukan hanya di UI.
+10. Offline IndexedDB tidak memiliki foreign key enforcement seperti relational DB. Integritas referensial harus diperiksa pada service layer.
+11. Laporan uang, beras, barang, dan makanan harus dipisahkan menurut jenis aset dan satuan. Jangan menjumlahkan satuan yang tidak sebanding menjadi satu total.
+12. Perhitungan laporan harus mengecualikan transaksi berstatus `void`, kecuali laporan audit khusus.
+
+## 7. Arsitektur Teknis
+
+### 7.1 Stack yang disepakati
+
+| Area | Teknologi |
+|---|---|
+| Frontend | Vue 3 Composition API |
+| Bahasa | TypeScript |
+| Build | Vite |
+| UI | Bootstrap 5 |
+| Icon | Bootstrap Icons |
+| Routing | Vue Router |
+| State | Pinia |
+| Validasi | Zod |
+| Offline database | IndexedDB melalui Dexie |
+| PWA | vite-plugin-pwa / Service Worker |
+| Cloud hosting/API | Cloudflare Workers |
+| Static assets | Cloudflare Workers Static Assets |
+| Online database | Cloudflare D1 |
+| Cetak | Browser Print API |
+| Backup | JSON |
+
+Versi dependency harus dipilih dan dikunci berdasarkan kompatibilitas saat implementasi. Jangan mengarang versi paket atau mengubah stack tanpa alasan teknis dan persetujuan.
+
+### 7.2 Batas arsitektur
+
+Gunakan pemisahan:
+- `core/domain`: entity, value object, aturan, dan kontrak.
+- `core/services`: use case dan business logic.
+- `adapters/offline`: Dexie, repository lokal, dan autentikasi lokal.
+- `adapters/online`: API client, repository cloud, dan autentikasi server.
+- `apps/landing`: landing page.
+- `apps/offline`: entry point PWA.
+- `apps/online`: entry point aplikasi Online.
+- `worker`: API backend Cloudflare Workers.
+
+Komponen Vue tidak boleh mengakses Dexie secara langsung dan tidak boleh memanggil `fetch` untuk operasi bisnis secara tersebar. Arahkan melalui service/repository dan adapter.
+
+Gunakan kontrak storage/repository bersama agar use case domain dapat digunakan oleh Offline dan Online. Namun jangan memaksakan perilaku yang sebenarnya berbeda antara storage lokal dan API cloud.
+
+### 7.3 Online multi-tenant
+
+Untuk tahap awal, gunakan satu database D1 dengan `tenant_id` pada tabel yang relevan, kecuali hasil analisis skala dan isolasi membuktikan perlu pendekatan lain.
+
+Ketentuan wajib:
+- Server menentukan tenant berdasarkan sesi dan membership terautentikasi.
+- Jangan percaya `tenant_id` dari request browser tanpa validasi otorisasi.
+- Setiap query data tenant harus memiliki pembatasan tenant.
+- Periksa membership dan role pada setiap operasi yang memerlukan otorisasi.
+- Terapkan unique constraint yang tenant-aware jika diperlukan.
+- Audit aktivitas penting.
+- Jangan pernah mengembalikan data tenant lain.
+
+### 7.4 Offline storage dan autentikasi
+
+- Gunakan Dexie untuk IndexedDB.
+- Gunakan transaksi Dexie untuk menyimpan transaksi beserta item.
+- Minta persistent storage melalui Storage API bila tersedia.
+- Berikan peringatan bahwa data browser dapat hilang jika data situs dibersihkan, profil browser rusak, atau perangkat bermasalah.
+- Sediakan backup JSON yang mudah ditemukan.
+- Jangan menyimpan password plaintext.
+- Gunakan Web Crypto dengan derivasi password yang layak dan salt unik untuk autentikasi lokal.
+- Autentikasi lokal adalah kontrol akses aplikasi, bukan batas keamanan yang tahan terhadap pengguna dengan akses penuh ke perangkat/browser.
+- Terapkan kebijakan logout/lock yang sesuai kebutuhan operasional.
+
+## 8. Model Data Konseptual
+
+Tabel/collection utama:
+
+| Nama | Tujuan |
+|---|---|
+| `users` | Pengguna aplikasi |
+| `parties` | Master pihak yang dapat berperan sebagai pemberi atau penerima |
+| `categories` | Kategori ZISWAF |
+| `transactions` | Header transaksi penerimaan/penyaluran |
+| `transaction_items` | Rincian aset transaksi |
+| `recipient_groups` | Master kelompok penerima |
+| `settings` | Pengaturan aplikasi/tenant |
+| `audit_logs` | Jejak aktivitas penting |
+| `app_meta` | Metadata aplikasi, versi schema, dan instalasi |
+
+Gunakan UUID sebagai identifier lintas perangkat dan lintas edisi.
+
+### 8.1 `transactions`
+
+Field konseptual yang disarankan:
+- `id` UUID
+- `tenant_id` untuk Online; tidak menjadi otoritas tenant pada Offline
+- `direction`: `receipt` atau `distribution`
+- `category_id`
+- `party_id` nullable sesuai konteks
+- `party_name_snapshot`
+- `recipient_mode` bila relevan: `individual` atau `group`
+- `recipient_group_id` nullable
+- `recipient_group_name_snapshot`
+- `covered_person_count` nullable, khusus konteks zakat fitrah
+- `transaction_date`
+- `status`: `active` atau `void`
+- `notes`
+- `created_by`
+- `created_at`
+- `updated_at`
+- `voided_at` dan `void_reason` bila dibatalkan
+
+Jangan menganggap semua field wajib untuk setiap arah transaksi. Definisikan validasi per jenis transaksi.
+
+### 8.2 `transaction_items`
+
+Field konseptual:
+- `id` UUID
+- `transaction_id`
+- `asset_type`: `money`, `goods`, atau `food`
+- `item_name` nullable untuk aset uang
+- `quantity` nullable
+- `unit` nullable
+- `amount` nullable
+- `unit_price` nullable bila relevan
+- `notes`
+
+Contoh:
+- Zakat fitrah uang: `asset_type=money`, `amount=...`.
+- Zakat fitrah beras: `asset_type=goods`, `item_name=beras`, `quantity=...`, `unit=kg`.
+- Wakaf: `asset_type=goods`.
+- Fidyah makanan: `asset_type=food`.
+- Zakat mal/infak/sedekah: `asset_type=money`.
+
+### 8.3 Parties
+
+`parties` merupakan master data pihak. Peran pemberi atau penerima ditentukan oleh transaksi, bukan harus dipisah menjadi dua tabel yang selalu eksklusif. Validasi penggunaan pihak harus dilakukan pada service layer.
+
+### 8.4 Perbedaan Offline dan Online
+
+Offline dapat menggunakan skema lokal yang setara secara konseptual, tetapi tidak perlu menyimpan field tenant sebagai otoritas keamanan. Online harus menambahkan tenant scoping dan constraint yang sesuai.
+
+## 9. Export dan Import JSON
+
+### 9.1 Format file
+
+File backup minimal memiliki:
+- `format`: identifier format EXPOSIA ZISWAF.
+- `schema_version`.
+- `app_version`.
+- `exported_at`.
+- `source_edition`: offline/online.
+- `source_installation_id` atau metadata sumber non-rahasia.
+- `data`: collection yang diekspor.
+- `integrity` metadata/checksum bila implementasi mendukungnya.
+
+Jangan memasukkan password, token sesi, secret, atau kredensial ke dalam file backup.
+
+### 9.2 Restore
+
+- Validasi format dan schema version.
+- Tampilkan ringkasan isi file sebelum restore.
+- Buat backup kondisi data tujuan sebelum penggantian.
+- Jalankan restore secara atomik sejauh kemampuan storage memungkinkan.
+- Jika restore gagal, jangan meninggalkan database dalam kondisi setengah tertimpa.
+- Tampilkan hasil dan error yang dapat ditindaklanjuti.
+
+### 9.3 Merge
+
+- Cocokkan record berdasarkan UUID.
+- Record baru dapat ditambahkan.
+- Record yang identik dapat dilewati.
+- Jika UUID sama tetapi konten berbeda, buat konflik untuk ditinjau.
+- Jangan diam-diam menimpa data tujuan.
+- Gunakan `updated_at` sebagai informasi pembanding, bukan satu-satunya dasar untuk menyelesaikan konflik.
+- Audit hasil merge.
+- Pada Online, semua record hasil import harus dibuat dalam tenant yang sedang diotorisasi oleh server.
+
+### 9.4 Batasan migrasi
+
+Tidak ada auto-sync atau background sync. Pengguna bertanggung jawab memindahkan file backup secara manual. Import bukan mekanisme untuk menggabungkan dua perangkat secara real-time.
+
+## 10. Laporan dan Output
+
+Laporan minimal:
+- Ringkasan penerimaan per periode.
+- Ringkasan penyaluran per periode.
+- Rincian berdasarkan kategori.
+- Rincian berdasarkan jenis aset.
+- Daftar pemberi/muzakki.
+- Daftar penerima/mustahik atau kelompok penerima.
+- Riwayat transaksi dan status.
+- Audit/pembatalan transaksi.
+
+Aturan pelaporan:
+- Uang dilaporkan dalam mata uang.
+- Beras dilaporkan dalam berat/satuan.
+- Barang dilaporkan dalam kuantitas dan satuan.
+- Makanan dilaporkan dalam paket/kuantitas dan satuan.
+- Jangan menggabungkan total aset berbeda menjadi satu angka tanpa pemisahan yang eksplisit.
+- Laporan harus dapat difilter berdasarkan tanggal, kategori, arah transaksi, dan status.
+
+Cetak menggunakan layout print yang bersih dan tidak bergantung pada screenshot halaman.
+
+## 11. Keamanan dan Privasi
+
+### Offline
+- Data lokal berada dalam origin Offline.
+- Sediakan peringatan risiko kehilangan data browser/perangkat.
+- Dorong backup berkala.
+- Password tidak disimpan plaintext.
+- Jangan menganggap role frontend sebagai keamanan terhadap pemilik perangkat.
+
+### Online
+- Gunakan HTTPS.
+- Gunakan autentikasi server yang aman.
+- Pertimbangkan cookie `HttpOnly`, `Secure`, dan `SameSite` untuk sesi browser.
+- Jangan menyimpan token sensitif secara sembarangan di localStorage.
+- Validasi input di server.
+- Terapkan otorisasi tenant dan role pada setiap endpoint.
+- Audit operasi penting.
+- Minimalkan data pribadi yang dikumpulkan.
+- Lindungi proses import dari file rusak, terlalu besar, atau berisi data tenant yang tidak sah.
+
+## 12. Struktur Repository yang Disarankan
+
+Lokasi dokumen acuan di repositori privat `hand24guns/exposia-ziswaf` adalah `docs/PRODUCT-ARCHITECTURE.md`. Perbarui dokumen yang sama saat ada keputusan baru. Selama salinan kerja disimpan di luar Git, pastikan isinya sama dengan versi yang dikirim ke repositori.
+
+Struktur awal yang disarankan (boleh disesuaikan jika implementasi memberi alasan kuat):
+
+```text
+exposia-ziswaf/
+├── apps/
+│   ├── landing/
+│   ├── offline/
+│   └── online/
+├── packages/
+│   ├── domain/
+│   ├── application/
+│   ├── shared-ui/
+│   ├── validation/
+│   └── data-contracts/
+├── adapters/
+│   ├── offline/
+│   │   ├── database/
+│   │   ├── repositories/
+│   │   └── auth/
+│   └── online/
+│       ├── api/
+│       ├── repositories/
+│       └── auth/
+├── worker/
+│   ├── api/
+│   ├── middleware/
+│   └── index.ts
+├── docs/
+│   └── PRODUCT-ARCHITECTURE.md
+├── package.json
+└── README.md
+```
+
+Monorepo tooling dapat dipilih berdasarkan kebutuhan. Jangan menambah kompleksitas workspace sebelum ada manfaat nyata. Struktur ini adalah batas tanggung jawab konseptual, bukan kewajiban untuk membuat setiap folder sejak hari pertama.
+
+## 13. Tahapan Pengembangan
+
+Kerjakan bertahap. Jangan membuat seluruh fitur sekaligus sebelum fondasi dan aturan bisnis teruji.
+
+### Tahap 0 — Prasyarat pengembangan
+
+Phase 0 memastikan lingkungan kerja siap untuk Tahap 1. Pemeriksaan dilakukan sebelum membuat struktur aplikasi, memasang dependensi proyek, atau melakukan deployment.
+
+**Daftar pemeriksaan**
+
+| Area | Yang diperiksa | Status | Bukti dan tindak lanjut |
+|---|---|---|---|
+| Lingkungan kerja | Pilih lokal, cloud, atau keduanya. Tentukan cara menyimpan perubahan dan melanjutkan pekerjaan dari perangkat lain. | Siap | 31 Desember 2026. Pemilik memilih Full Cloud. Workspace Debian 13 (x86_64) dapat dibaca dan ditulis. Pengembangan lokal opsional. Setelah disetujui, simpan perubahan sebagai commit di satu repositori privat GitHub. Saat pindah perangkat atau sesi, lanjutkan dari commit terakhir di GitHub. |
+| Git dan repository | Cek `git --version`. Untuk proyek baru, catat rencana lokasi repository dan akses yang diperlukan. Jika repository sudah ada, periksa cabang aktif, perubahan lokal, dan tujuan push. | Siap | 31 Desember 2026. Git 2.56.1 tersedia. Akun GitHub `hand24guns` terhubung. Pemilik meminta commit dan push dokumen ke repositori privat `hand24guns/exposia-ziswaf` pada Tahap 0. Saat pemeriksaan awal, repositori baru belum tersedia melalui konektor. Verifikasi akses baca dan tulis dengan memeriksa commit serta isi dokumen di GitHub. Pekerjaan aplikasi tetap menunggu persetujuan Tahap 1. |
+| Node.js dan paket | Cek `node --version`, versi pengelola paket, dan akses ke registry. Verifikasi kompatibilitas dengan alat pada Bagian 7.1 sebelum mengunci versi dependensi pada Tahap 1. | Siap | 31 Desember 2026. Node.js 24.24.0 LTS dan npm 11.21.3 tersedia. `npm ping` ke `registry.npmjs.org` berhasil. Metadata 20 paket terbaca dan 26 pemeriksaan persyaratan versi lulus. Permintaan HEAD ke arsip Vue, Vite, TypeScript dan vite-plugin-pwa mendapat HTTP 200. Peringatan npm tentang `http-proxy` tidak menghambat akses. Pada Tahap 1, periksa kembali versi sebelum menguncinya, lalu uji instalasi dan build. |
+| Pengujian | Tentukan cara menguji ketiga target secara terpisah dengan alamat lokal. Pastikan tersedia browser untuk menguji IndexedDB, Service Worker, dan penggunaan tanpa jaringan. | Siap | 31 Desember 2026. Halaman uji lokal untuk Landing `http://localhost:4173/`, Offline `http://localhost:4174/` dan Online `http://localhost:4175/register` lulus di desktop dan emulasi HP. Playwright 1.62.1 menjalankan Chromium 158 sementara dalam satu sesi dengan server uji. IndexedDB, cache dan Service Worker terpisah per origin. Saat jaringan diputus, halaman Offline terbuka dari cache di tab baru dan perubahan data bertahan setelah muat ulang. Browser cloud terpisah tidak dapat menjangkau server lokal. Pratinjau di HP fisik belum diuji. Uji aplikasi dan instalasi PWA dilakukan setelah implementasi. |
+| Cloudflare | Catat akses yang diperlukan untuk Workers, Static Assets dan D1 beserta tahap penggunaannya. | Siap | 31 Desember 2026. Kebutuhan akses dan opsi integrasi GitHub tercatat di Bagian 3.5. Verifikasi izin D1 saat membutuhkan akses jarak jauh pada Tahap 7. Verifikasi hak deployment, zona dan HTTPS pada Tahap 8. |
+| Keputusan terbuka | Tinjau keputusan yang tersisa di Bagian 15 dan tandai yang memengaruhi fondasi. | Belum diperiksa | — |
+
+Perbarui status setiap baris saat pemeriksaan berlangsung. Gunakan `Siap`, `Terhambat`, `Belum diperiksa`, atau `Ditunda`. Untuk hal yang ditunda, catat alasan dan tahap saat keputusan diperlukan. Sertakan bukti singkat tanpa kredensial atau token.
+
+**Syarat masuk Tahap 1**
+
+Verifikasi semua prasyarat yang diperlukan untuk membangun fondasi. Jika masih ada kendala yang menghalangi Tahap 1, laporkan dampak dan langkah penyelesaiannya. Setelah prasyarat terpenuhi, sampaikan hasil Phase 0 dan tunggu persetujuan pemilik proyek sebelum memulai Tahap 1.
+
+### Tahap 1: Repository dan fondasi
+- Siapkan monorepo atau struktur repository yang disepakati.
+- Siapkan TypeScript, Vue, Vite, Bootstrap.
+- Siapkan build target landing, Offline, dan Online.
+- Siapkan linting, formatting, typecheck, dan test.
+- Siapkan domain types dan validation schema.
+- Pastikan tiga deployment target dapat dibuild secara terpisah.
+- Siapkan tata letak yang mengutamakan desktop dan dapat menyesuaikan diri dengan tablet serta HP sesuai Bagian 2.1.
+
+### Tahap 2: Landing page
+- Informasi produk dan fitur.
+- Tombol untuk membuka PWA Offline dan registrasi Online sesuai konfigurasi lingkungan.
+- Uji tombol Offline dan Online dengan alamat lokal. Periksa kesesuaian tujuan produksi dengan Bagian 3.1 sebelum publikasi.
+- Panduan instalasi PWA.
+- Uji tampilan utama di desktop, kemudian periksa navigasi dan kedua tombol pada tablet dan HP.
+
+### Tahap 3: Offline PWA
+- Manifest dan icon.
+- Service worker/app shell caching.
+- Dexie schema dan migration.
+- Autentikasi lokal.
+- Pengguna lokal dan pengaturan.
+- Uji penggunaan setelah koneksi diputus.
+
+### Tahap 4: Domain dan transaksi
+- Master kategori.
+- Master parties.
+- Penerimaan.
+- Penyaluran.
+- Item transaksi.
+- Validasi kategori/aset.
+- Void dan audit log.
+- Uji skenario zakat fitrah multi-orang dan penerima kelompok.
+
+### Tahap 5: Laporan dan cetak
+- Laporan per kategori dan aset.
+- Filter periode.
+- Cetak.
+- Validasi total dan rekonsiliasi dengan transaksi sumber.
+
+### Tahap 6: JSON backup dan import
+- Export.
+- Validasi schema.
+- Restore dengan backup sebelum overwrite.
+- Merge dengan deteksi konflik.
+- Uji file rusak, versi schema berbeda, dan data duplikat.
+
+### Tahap 7: Online Edition
+- Worker API.
+- D1 schema dan migrations.
+- Registrasi tenant.
+- Auth dan session.
+- Membership dan role.
+- Tenant isolation.
+- Repository/API adapter.
+- Import data dengan validasi server.
+
+### Tahap 8: Deployment dan hardening
+- Pasang domain produksi sesuai Bagian 3 dan periksa HTTPS pada ketiga hostname.
+- Verifikasi tujuan kedua tombol landing page, akses langsung ke `/register` pada Online dan cakupan Service Worker pada Offline.
+- Environment dan secrets.
+- Backup database Online.
+- Monitoring dan logging.
+- Security review.
+- Uji akses lintas tenant.
+- Uji pemulihan dan prosedur operasional.
+
+## 14. Aturan Kerja untuk AI Agent
+
+AI Agent wajib mengikuti aturan berikut:
+
+1. Baca dokumen ini sebelum implementasi.
+2. Jangan mengubah keputusan arsitektur utama tanpa menjelaskan alasan, dampak, dan meminta persetujuan.
+3. Jangan membuat fitur yang belum diminta hanya karena dianggap umum.
+4. Jangan mengarang field, aturan zakat, atau perhitungan agama. Jika aturan fikih atau kebijakan lembaga belum ditentukan, tandai sebagai keputusan yang perlu dikonfirmasi.
+5. Pisahkan domain logic dari komponen UI dan storage.
+6. Semua input harus divalidasi di frontend dan backend sesuai konteks.
+7. Semua endpoint Online wajib tenant-aware.
+8. Jangan pernah mempercayai tenant ID dari browser sebagai otorisasi.
+9. Gunakan migration untuk perubahan schema.
+10. Jangan menghapus transaksi permanen sebagai alur normal.
+11. Jangan menggabungkan satuan aset yang berbeda dalam laporan.
+12. Buat test untuk aturan bisnis penting.
+13. Jalankan `typecheck`, test, dan build setelah perubahan yang relevan.
+14. Jangan menyatakan test/build berhasil jika belum benar-benar dijalankan.
+15. Dokumentasikan asumsi, keputusan, dan keterbatasan.
+16. Jika persyaratan ambigu dan berdampak pada data atau keamanan, tanyakan sebelum implementasi.
+17. Utamakan implementasi sederhana, terbaca, dan mudah dirawat dibanding abstraksi berlebihan.
+
+## 15. Keputusan yang Masih Harus Ditetapkan
+
+Hal berikut belum boleh diasumsikan oleh agent:
+
+- Aturan nominal zakat fitrah dan sumber penetapannya.
+- Apakah nominal zakat fitrah uang mengikuti nilai tetap, pilihan lembaga, atau input bebas.
+- Detail kategori mustahik dan validasi penerima.
+- Mata uang dan format pembulatan.
+- Role dan izin pengguna yang dibutuhkan.
+- Apakah Online memiliki paket berlangganan, batas pengguna, atau batas data.
+- Batas ukuran file import dan kebijakan enkripsi backup.
+- Detail identitas organisasi pada laporan/cetakan.
+- Kebijakan retensi dan penghapusan data.
+
+Buat daftar keputusan ini sebagai backlog pertanyaan. Jangan mengunci aturan fikih atau kebijakan lembaga berdasarkan tebakan teknis.
+
+## 16. Kriteria Penerimaan Arsitektur Awal
+
+Fondasi dianggap siap untuk pengembangan fitur jika:
+- Landing, Offline, dan Online dapat dibuild sebagai target terpisah.
+- Kedua tombol landing page mengarah ke tujuan yang dikonfigurasi untuk lingkungan pengujian atau produksi, yaitu halaman awal PWA Offline dan jalur `/register` pada aplikasi Online.
+- Uji alur utama pada desktop, tablet dan HP. Pastikan kolom formulir, pesan validasi, rincian tabel dan tombol tindakan dapat diakses tanpa memotong isi halaman.
+- Offline PWA dapat di-install dan app shell dapat dibuka tanpa internet setelah cache awal tersedia.
+- Offline menggunakan IndexedDB dan tidak melakukan request operasional ke backend.
+- Online menggunakan API dan tidak menyimpan transaksi operasional sebagai fallback IndexedDB tanpa keputusan eksplisit.
+- Domain/business logic dapat diuji tanpa browser UI.
+- Schema database memiliki versioning/migration.
+- Setiap transaksi dan item memiliki UUID.
+- Import/Export menggunakan kontrak versi yang jelas.
+- Build, typecheck, dan test berjalan tanpa error.
+
+---
+
+**Status dokumen:** Baseline arsitektur dan kebutuhan produk.
+
+**Catatan:** Dokumen ini merupakan spesifikasi awal, bukan pernyataan bahwa seluruh fitur telah diimplementasikan atau diuji.
