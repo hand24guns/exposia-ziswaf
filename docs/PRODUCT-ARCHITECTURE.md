@@ -1,6 +1,6 @@
 # EXPOSIA ZISWAF
 ## Product Requirements & Technical Architecture
-**Dokumen dasar pengembangan | Versi 1.2 | 31 Desember 2026**
+**Dokumen dasar pengembangan | Versi 1.3 | 31 Desember 2026**
 
 ---
 
@@ -42,7 +42,7 @@ Pemilik menetapkan ketiga alamat produksi pada 31 Desember 2026. Aktivasi DNS, H
 
 | Target | Alamat produksi | Peran |
 |---|---|---|
-| Landing page | `https://amilin.exposia.web.id` | Informasi produk, promosi, dan pintu masuk pengguna |
+| Landing page | `https://amilin.exposia.web.id` | Informasi produk, pilihan edisi dan form login Online di `/login` |
 | Offline Edition | `https://amilin-off.exposia.web.id` | PWA dengan penyimpanan lokal |
 | Online Edition | `https://amilin-on.exposia.web.id` | Aplikasi cloud untuk banyak organisasi |
 
@@ -54,15 +54,18 @@ Landing page adalah situs publik untuk:
 - Menjelaskan manfaat dan fitur EXPOSIA ZISWAF.
 - Menampilkan pilihan Offline dan Online.
 - Menyediakan panduan penggunaan dan instalasi.
-- Menyediakan tautan registrasi Online.
+- Mengarahkan pengguna Online ke form login.
 - Menjadi tujuan utama campaign dan promosi.
 
-Atur tujuan tombol melalui konfigurasi setiap lingkungan. Di produksi, gunakan tujuan berikut.
+Atur tujuan navigasi sesuai lingkungan. Tombol **Gunakan Online** membuka form login. Tampilkan tautan **Daftar** di dalam form tersebut agar pengguna baru dapat membuka halaman registrasi.
 
-- **Gunakan Offline** membuka `https://amilin-off.exposia.web.id/`.
-- **Gunakan Online** membuka `https://amilin-on.exposia.web.id/register`.
+| Tindakan | Uji lokal | Produksi |
+|---|---|---|
+| **Gunakan Offline** di landing page | `http://localhost:4174/` | `https://amilin-off.exposia.web.id/` |
+| **Gunakan Online** di landing page | `http://localhost:4173/login` | `https://amilin.exposia.web.id/login` |
+| **Daftar** di form login | `http://localhost:4175/register` | `https://amilin-on.exposia.web.id/register` |
 
-Untuk pengujian lokal, gunakan alamat pada daftar pemeriksaan Tahap 0. Pisahkan konfigurasi lokal, pratinjau dan produksi agar pengujian tidak mengarahkan pengguna ke produksi.
+Pisahkan konfigurasi lokal, pratinjau dan produksi. Saat pengguna membuka atau memuat ulang `/login` secara langsung, tampilkan form login dengan tautan **Daftar**.
 
 Landing page tidak perlu mendeteksi apakah PWA sudah terpasang. Browser tidak menyediakan cara universal dan andal untuk mendeteksi instalasi PWA pada origin lain.
 
@@ -81,8 +84,8 @@ PWA membutuhkan koneksi pada akses awal untuk memuat aplikasi dan memasang cache
 
 ### 3.3 Online Edition
 
-- Gunakan origin produksi `https://amilin-on.exposia.web.id` dengan jalur registrasi `/register`.
-- Menggunakan autentikasi server.
+- Form login berada di `https://amilin.exposia.web.id/login`. Registrasi dan dashboard tetap berada di `https://amilin-on.exposia.web.id`.
+- Server Online menangani autentikasi, sesi dan pemeriksaan keanggotaan organisasi.
 - Mendukung banyak tenant/organisasi.
 - Data disimpan di cloud.
 - Dapat diakses dari beberapa perangkat.
@@ -135,12 +138,12 @@ Catatan:
 
 ### 4.2 Pengguna Online
 
-1. Pengguna membuka landing page di `https://amilin.exposia.web.id`.
-2. Memilih **Gunakan Online**.
-3. Di produksi, pengguna diarahkan ke `https://amilin-on.exposia.web.id/register`.
-4. Pengguna mendaftarkan organisasi/tenant dan akun administrator.
-5. Server memvalidasi dan membuat tenant serta membership.
-6. Pengguna masuk ke dashboard Online.
+1. Pengguna membuka `https://amilin.exposia.web.id` dan memilih **Gunakan Online**.
+2. Browser menampilkan form login di `https://amilin.exposia.web.id/login`.
+3. Di form login, pengguna dapat masuk atau mendaftar.
+   - **Sudah punya akun.** Isi form login lalu pilih **Masuk**.
+   - **Belum punya akun.** Pilih **Daftar** untuk membuka `https://amilin-on.exposia.web.id/register`. Daftarkan organisasi dan akun administrator. Server memvalidasi data, membuat organisasi dan akun, lalu mengaitkan administrator dengan organisasi tersebut.
+4. Setelah autentikasi dan pemeriksaan keanggotaan berhasil, pengguna masuk ke dashboard Online.
 
 ### 4.3 Migrasi Offline ke Online
 
@@ -261,9 +264,9 @@ Gunakan pemisahan:
 - `core/services`: use case dan business logic.
 - `adapters/offline`: Dexie, repository lokal, dan autentikasi lokal.
 - `adapters/online`: API client, repository cloud, dan autentikasi server.
-- `apps/landing`: landing page.
+- `apps/landing`: landing page dan tampilan form login di `/login`, termasuk tautan **Daftar**.
 - `apps/offline`: entry point PWA.
-- `apps/online`: entry point aplikasi Online.
+- `apps/online`: registrasi di `/register` dan aplikasi Online.
 - `worker`: API backend Cloudflare Workers.
 
 Komponen Vue tidak boleh mengakses Dexie secara langsung dan tidak boleh memanggil `fetch` untuk operasi bisnis secara tersebar. Arahkan melalui service/repository dan adapter.
@@ -500,7 +503,7 @@ Phase 0 memastikan lingkungan kerja siap untuk Tahap 1. Pemeriksaan dilakukan se
 | Lingkungan kerja | Pilih lokal, cloud, atau keduanya. Tentukan cara menyimpan perubahan dan melanjutkan pekerjaan dari perangkat lain. | Siap | 31 Desember 2026. Pemilik memilih Full Cloud. Workspace Debian 13 (x86_64) dapat dibaca dan ditulis. Pengembangan lokal opsional. Setelah disetujui, simpan perubahan sebagai commit di satu repositori privat GitHub. Saat pindah perangkat atau sesi, lanjutkan dari commit terakhir di GitHub. |
 | Git dan repository | Cek `git --version`. Untuk proyek baru, catat rencana lokasi repository dan akses yang diperlukan. Jika repository sudah ada, periksa cabang aktif, perubahan lokal, dan tujuan push. | Siap | 31 Desember 2026. Git 2.56.1 tersedia. Akun GitHub `hand24guns` terhubung. Pemilik meminta commit dan push dokumen ke repositori privat `hand24guns/exposia-ziswaf` pada Tahap 0. Saat pemeriksaan awal, repositori baru belum tersedia melalui konektor. Verifikasi akses baca dan tulis dengan memeriksa commit serta isi dokumen di GitHub. Pekerjaan aplikasi tetap menunggu persetujuan Tahap 1. |
 | Node.js dan paket | Cek `node --version`, versi pengelola paket, dan akses ke registry. Verifikasi kompatibilitas dengan alat pada Bagian 7.1 sebelum mengunci versi dependensi pada Tahap 1. | Siap | 31 Desember 2026. Node.js 24.24.0 LTS dan npm 11.21.3 tersedia. `npm ping` ke `registry.npmjs.org` berhasil. Metadata 20 paket terbaca dan 26 pemeriksaan persyaratan versi lulus. Permintaan HEAD ke arsip Vue, Vite, TypeScript dan vite-plugin-pwa mendapat HTTP 200. Peringatan npm tentang `http-proxy` tidak menghambat akses. Pada Tahap 1, periksa kembali versi sebelum menguncinya, lalu uji instalasi dan build. |
-| Pengujian | Tentukan cara menguji ketiga target secara terpisah dengan alamat lokal. Pastikan tersedia browser untuk menguji IndexedDB, Service Worker, dan penggunaan tanpa jaringan. | Siap | 31 Desember 2026. Halaman uji lokal untuk Landing `http://localhost:4173/`, Offline `http://localhost:4174/` dan Online `http://localhost:4175/register` lulus di desktop dan emulasi HP. Playwright 1.62.1 menjalankan Chromium 158 sementara dalam satu sesi dengan server uji. IndexedDB, cache dan Service Worker terpisah per origin. Saat jaringan diputus, halaman Offline terbuka dari cache di tab baru dan perubahan data bertahan setelah muat ulang. Browser cloud terpisah tidak dapat menjangkau server lokal. Pratinjau di HP fisik belum diuji. Uji aplikasi dan instalasi PWA dilakukan setelah implementasi. |
+| Pengujian | Tentukan cara menguji ketiga target secara terpisah dengan alamat lokal. Pastikan tersedia browser untuk menguji IndexedDB, Service Worker, dan penggunaan tanpa jaringan. | Siap | 31 Desember 2026. Halaman uji lokal untuk Landing `http://localhost:4173/`, Offline `http://localhost:4174/` dan Online `http://localhost:4175/register` lulus di desktop dan emulasi HP. Playwright 1.62.1 menjalankan Chromium 158 sementara dalam satu sesi dengan server uji. IndexedDB, cache dan Service Worker terpisah per origin. Saat jaringan diputus, halaman Offline terbuka dari cache di tab baru dan perubahan data bertahan setelah muat ulang. Browser cloud terpisah tidak dapat menjangkau server lokal. Pratinjau di HP fisik belum diuji. Pengujian ini memeriksa lingkungan. Alur login dan registrasi serta instalasi PWA diuji setelah implementasi. |
 | Cloudflare | Catat akses yang diperlukan untuk Workers, Static Assets dan D1 beserta tahap penggunaannya. | Siap | 31 Desember 2026. Kebutuhan akses dan opsi integrasi GitHub tercatat di Bagian 3.5. Verifikasi izin D1 saat membutuhkan akses jarak jauh pada Tahap 7. Verifikasi hak deployment, zona dan HTTPS pada Tahap 8. |
 | Keputusan terbuka | Tinjau keputusan yang tersisa di Bagian 15 dan tandai yang memengaruhi fondasi. | Belum diperiksa | — |
 
@@ -521,8 +524,8 @@ Verifikasi semua prasyarat yang diperlukan untuk membangun fondasi. Jika masih a
 
 ### Tahap 2: Landing page
 - Informasi produk dan fitur.
-- Tombol untuk membuka PWA Offline dan registrasi Online sesuai konfigurasi lingkungan.
-- Uji tombol Offline dan Online dengan alamat lokal. Periksa kesesuaian tujuan produksi dengan Bagian 3.1 sebelum publikasi.
+- Arahkan **Gunakan Offline** ke PWA dan **Gunakan Online** ke `/login` pada domain landing page.
+- Siapkan tampilan form login beserta tautan **Daftar**. Uji ketiga tujuan navigasi dengan konfigurasi lokal pada Bagian 3.1.
 - Panduan instalasi PWA.
 - Uji tampilan utama di desktop, kemudian periksa navigasi dan kedua tombol pada tablet dan HP.
 
@@ -560,8 +563,8 @@ Verifikasi semua prasyarat yang diperlukan untuk membangun fondasi. Jika masih a
 ### Tahap 7: Online Edition
 - Worker API.
 - D1 schema dan migrations.
-- Registrasi tenant.
-- Auth dan session.
+- Registrasi organisasi dan akun administrator di `/register` melalui tautan **Daftar** pada form login.
+- Hubungkan form login ke autentikasi server Online. Uji akses ke dashboard setelah pengguna masuk dari domain landing page.
 - Membership dan role.
 - Tenant isolation.
 - Repository/API adapter.
@@ -569,7 +572,7 @@ Verifikasi semua prasyarat yang diperlukan untuk membangun fondasi. Jika masih a
 
 ### Tahap 8: Deployment dan hardening
 - Pasang domain produksi sesuai Bagian 3 dan periksa HTTPS pada ketiga hostname.
-- Verifikasi tujuan kedua tombol landing page, akses langsung ke `/register` pada Online dan cakupan Service Worker pada Offline.
+- Verifikasi ketiga tujuan navigasi pada Bagian 3.1, akses langsung dan muat ulang halaman login serta registrasi, dan cakupan Service Worker pada Offline.
 - Environment dan secrets.
 - Backup database Online.
 - Monitoring dan logging.
@@ -619,7 +622,8 @@ Buat daftar keputusan ini sebagai backlog pertanyaan. Jangan mengunci aturan fik
 
 Fondasi dianggap siap untuk pengembangan fitur jika:
 - Landing, Offline, dan Online dapat dibuild sebagai target terpisah.
-- Kedua tombol landing page mengarah ke tujuan yang dikonfigurasi untuk lingkungan pengujian atau produksi, yaitu halaman awal PWA Offline dan jalur `/register` pada aplikasi Online.
+- **Gunakan Offline** membuka halaman awal PWA. **Gunakan Online** membuka form login di `/login` pada domain landing page tanpa memulai pendaftaran.
+- Pengguna lama dapat masuk dari form tersebut. Pengguna baru dapat memilih **Daftar** di dalam form untuk membuka `/register` pada domain Online. Periksa kedua alur menggunakan alamat yang sesuai dengan lingkungan pada Bagian 3.1.
 - Uji alur utama pada desktop, tablet dan HP. Pastikan kolom formulir, pesan validasi, rincian tabel dan tombol tindakan dapat diakses tanpa memotong isi halaman.
 - Offline PWA dapat di-install dan app shell dapat dibuka tanpa internet setelah cache awal tersedia.
 - Offline menggunakan IndexedDB dan tidak melakukan request operasional ke backend.
