@@ -1,11 +1,13 @@
-import icon from 'bootstrap-icons/icons/globe2.svg'
 import { mountApp } from '../../packages/shared-ui/mount'
-import BuildPreview from '../../packages/shared-ui/BuildPreview.vue'
+import LandingApp from './LandingApp.vue'
+import LandingPage from './LandingPage.vue'
+import LoginPage from './LoginPage.vue'
+import './landing.css'
 
-mountApp([
-  {
-    path: '/',
-    component: BuildPreview,
-    props: { title: 'Halaman Publik', icon },
-  },
-])
+mountApp(
+  [
+    { path: '/', component: LandingPage },
+    { path: '/login', component: LoginPage },
+  ],
+  LandingApp,
+)
