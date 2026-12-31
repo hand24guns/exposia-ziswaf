@@ -1,0 +1,6 @@
+docs/PRODUCT-ARCHITECTURE.md
+package-lock.json
+**/dist/
+coverage/
+test-results/
+playwright-report/
