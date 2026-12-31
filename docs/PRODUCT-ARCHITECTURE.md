@@ -1,8 +1,8 @@
 # EXPOSIA ZISWAF
 ## Product Requirements & Technical Architecture
-**Dokumen dasar pengembangan | Versi 1.7 | 31 Desember 2026**
+**Dokumen dasar pengembangan | Versi 1.8 | 31 Desember 2026**
 
-**Tahap 2 lulus uji lokal.** Pada 31 Desember 2026 pemilik menyetujui penggabungan ke `main` dan peninjauan langsung di Cloudflare sebelum Tahap 3. Tahap 3 belum dimulai dan tetap memerlukan persetujuan tersendiri.
+**Tahap 2 dalam peninjauan langsung.** Landing page sudah tayang di Cloudflare untuk ditinjau. Perubahan kontak WhatsApp tetap dalam cakupan Tahap 2. Tahap 3 belum dimulai dan memerlukan persetujuan tersendiri.
 
 ---
 
@@ -70,6 +70,12 @@ Atur tujuan navigasi sesuai lingkungan. Tombol **Gunakan Online** membuka form l
 Pisahkan konfigurasi lokal, pratinjau dan produksi. Saat pengguna membuka atau memuat ulang `/login` secara langsung, tampilkan form login dengan tautan **Daftar**.
 
 Landing page tidak perlu mendeteksi apakah PWA sudah terpasang. Browser tidak menyediakan cara universal dan andal untuk mendeteksi instalasi PWA pada origin lain.
+
+#### Kontak WhatsApp
+
+- Tampilkan tombol WhatsApp mengambang di kanan bawah beranda saja. Sesuaikan ukuran dan jarak tepi untuk desktop, tablet dan HP. Dahulukan akses ke pilihan edisi dan panduan pemasangan.
+- Panel hanya terbuka atas tindakan pengunjung. Pengunjung dapat menulis draf, lalu memilih **Lanjut ke WhatsApp** untuk membuka [0819 9810 9662](https://wa.me/6281998109662). Pengiriman dan balasan berlangsung di WhatsApp. Browser tanpa dukungan Popover mendapat tautan langsung.
+- Simpan draf hanya dalam memori halaman. Saat pengunjung melanjutkan, sertakan draf dalam parameter `text` pada tautan WhatsApp. Jangan memuat skrip eksternal, iframe atau layanan percakapan saat halaman dibuka. Hormati preferensi pengurangan gerakan.
 
 ### 3.2 Offline Edition
 
@@ -594,6 +600,14 @@ Pekerjaan di cabang `phase-2-landing` melanjutkan `phase-1-fondasi` dari [commit
 | Pengujian | `npm run check` lulus, termasuk format, lint, typecheck, 35 uji unit dan tiga build. Sebanyak 21 uji Playwright lulus di Chromium 158 pada desktop 1440 × 900, tablet 768 × 1024 dan HP 360 × 800. Pengujian mencakup akses keyboard, emulasi sentuhan dan lebar halaman. Tampilan juga diperiksa pada lebar 320 piksel. |
 
 **Batas uji lokal.** Pengujian menggunakan emulasi. Hasil ini tidak mencakup uji perangkat fisik, pemasangan PWA, penggunaan tanpa jaringan, autentikasi, pendaftaran akun, deployment, atau perubahan DNS. Konfirmasikan identitas login ketika merancang autentikasi Online pada Tahap 7. Verifikasi alamat produksi beserta HTTPS dan pemuatan ulang rute pada Tahap 8. Kriteria lintas tahap di Bagian 16 tetap berlaku.
+
+**Peninjauan langsung dan kontak WhatsApp, 31 Desember 2026**
+
+Tahap 2 masuk ke `main` melalui [PR #1](https://github.com/hand24guns/exposia-ziswaf/pull/1) pada [commit ffce1b9](https://github.com/hand24guns/exposia-ziswaf/commit/ffce1b9a27918393d2cec1f0452b9744b379d43f). Beranda di `amilin.exposia.web.id` menggunakan `noindex, nofollow, noarchive` selama peninjauan sesuai Bagian 3.6. Pertahankan pengaturan ini selama review. Tinjau ulang sebelum rilis publik.
+
+Pemilik meminta kontak WhatsApp pada beranda sesuai Bagian 3.1. Pemeriksaan format, lint, tipe, 35 uji unit, tiga build dan 33 uji Playwright lulus. Simulasi memeriksa tujuan dan isi draf dengan mencegat permintaan ke WhatsApp. Pengujian mencakup cara menutup panel, navigasi keyboard, layar pendek dan tautan langsung pada browser tanpa Popover.
+
+Perbandingan build lokal pada 13 ukuran layar di Chromium menunjukkan empat permintaan saat membuka beranda dan CLS 0 pada kedua versi. Ukuran gabungan JavaScript dan CSS terkompresi gzip bertambah sekitar 3,3 kB. Angka ini berlaku untuk simulasi lokal. Performa lapangan, peringkat pencarian dan penerimaan pesan di perangkat fisik belum diukur.
 
 **Sebelum Tahap 3.** Tinjau tampilan langsung sesuai Bagian 3.6 dan tunggu persetujuan pemilik proyek. Setelah disetujui, tinjau butir 5, 8 dan 9 pada Bagian 15 sebelum mengerjakan bagian yang bergantung pada keputusan tersebut.
 

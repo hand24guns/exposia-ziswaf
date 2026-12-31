@@ -9,6 +9,7 @@ import history from 'bootstrap-icons/icons/clock-history.svg'
 import down from 'bootstrap-icons/icons/arrow-down.svg'
 import ArchIllustration from './ArchIllustration.vue'
 import InstallationGuide from './InstallationGuide.vue'
+import WhatsAppContact from './WhatsAppContact.vue'
 
 const offlineUrl = import.meta.env.VITE_OFFLINE_URL
 const features = [
@@ -104,4 +105,5 @@ const features = [
   </section>
 
   <InstallationGuide />
+  <WhatsAppContact />
 </template>
