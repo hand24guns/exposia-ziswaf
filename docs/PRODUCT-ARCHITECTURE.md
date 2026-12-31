@@ -1,8 +1,8 @@
 # EXPOSIA ZISWAF
 ## Product Requirements & Technical Architecture
-**Dokumen dasar pengembangan | Versi 1.8 | 31 Desember 2026**
+**Dokumen dasar pengembangan | Versi 1.9 | 1 Januari 2027**
 
-**Tahap 2 dalam peninjauan langsung.** Landing page sudah tayang di Cloudflare untuk ditinjau. Perubahan kontak WhatsApp tetap dalam cakupan Tahap 2. Tahap 3 belum dimulai dan memerlukan persetujuan tersendiri.
+**Tahap 2 ditutup.** Pemilik menyetujui Tahap 3.1 dan 3.2 untuk pemasangan PWA, penggunaan tanpa jaringan dan uji di HP melalui Cloudflare. Tahap 3.3 dan seterusnya menunggu persetujuan.
 
 ---
 
@@ -40,7 +40,7 @@ Desktop menjadi prioritas desain dan pengujian. Landing page serta kedua edisi a
 
 ## 3. Struktur Domain dan Deployment
 
-Pemilik menetapkan ketiga alamat produksi pada 31 Desember 2026. Untuk peninjauan Tahap 2, pemilik mengizinkan penggunaan alamat produksi sebagai staging sementara sesuai Bagian 3.6. Persiapan rilis operasional tetap di Tahap 8.
+Pemilik menetapkan ketiga alamat produksi pada 31 Desember 2026. Pemilik mengizinkan penggunaan alamat produksi sebagai staging sementara untuk peninjauan Tahap 2 dan uji pemasangan Offline pada Tahap 3.1–3.2 sesuai Bagian 3.6. Persiapan rilis operasional tetap di Tahap 8.
 
 | Target | Alamat produksi | Peran |
 |---|---|---|
@@ -127,14 +127,18 @@ Pada Tahap 0, tim memetakan kebutuhan akses. Hak akun Cloudflare, status zona da
 
 Rujukan teknis Cloudflare untuk [Workers dan Static Assets](https://developers.cloudflare.com/workers/static-assets/), [D1](https://developers.cloudflare.com/d1/get-started/), [izin API](https://developers.cloudflare.com/fundamentals/api/reference/permissions/), [Custom Domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/), [integrasi GitHub](https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/github-integration/), [konfigurasi Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/) dan [build monorepo](https://developers.cloudflare.com/workers/ci-cd/builds/advanced-setups/).
 
-### 3.6 Peninjauan langsung sebelum Tahap 3
+### 3.6 Peninjauan langsung di Cloudflare
 
 Pada 31 Desember 2026 pemilik memajukan deployment tampilan Tahap 2 untuk ditinjau tanpa menyiapkan laptop. Gunakan hasil pengujian yang sudah digabungkan ke `main` dan alamat produksi sebagai staging sementara.
 
-- Sajikan aset statis landing dan form `/login` melalui Cloudflare Workers Static Assets. Tujuan Offline dan Online pada Bagian 3.1 tetap terpisah. Keduanya hanya menampilkan kerangka dan halaman penanda yang sudah ada.
+- Sajikan aset statis landing dan form `/login` melalui Cloudflare Workers Static Assets. Tujuan Offline dan Online pada Bagian 3.1 tetap terpisah. Pada Tahap 2, tujuan Offline dan Online hanya menampilkan kerangka dan halaman penanda.
 - Unggah hanya hasil build untuk masing-masing target. Periksa akses HTTPS, kedua tombol, tautan **Daftar** serta akses langsung dan muat ulang `/login` dan `/register`. Jangan menimpa layanan yang sudah ada pada hostname tujuan.
-- Selama review, gunakan data contoh, minta mesin pencari tidak mengindeks halaman dan ingat bahwa URL dapat dibuka publik. Jangan mengaktifkan penyimpanan operasional, D1, autentikasi atau pendaftaran akun. Tidak ada izin untuk memulai Tahap 3.
+- Selama review, gunakan data contoh, minta mesin pencari tidak mengindeks halaman dan ingat bahwa URL dapat dibuka publik. Jangan mengaktifkan penyimpanan operasional, D1, autentikasi atau pendaftaran akun.
 - Keputusan ini mengizinkan pengujian langsung. Verifikasi keberhasilan deployment dari status di Cloudflare dan pengujian URL. Uji rilis produksi secara menyeluruh tetap mengikuti Tahap 8.
+
+**Uji pemasangan di HP pada 1 Januari 2027.** Pemilik mengizinkan deployment Tahap 3.1–3.2 ke Worker `amilin-offline` pada `https://amilin-off.exposia.web.id/`. Gunakan hasil build Offline yang telah diuji. Selaraskan petunjuk di `amilin-landing` dengan kemampuan pratinjau. Pertahankan pembatasan indeks mesin pencari. Jangan mengubah Worker Online, DNS atau binding basis data.
+
+Service Worker hanya mengontrol origin Offline dengan cakupan `/`. Simpan halaman awal dan aset build lokal yang diperlukan, termasuk ikon dan manifest. Jangan menyimpan permintaan operasional, menyentuh cache aplikasi lain, atau menambahkan sinkronisasi. Tampilkan kesiapan setelah cache tersedia. Jika persiapan gagal, beri petunjuk untuk mencoba lagi dengan internet. Pemasangan dan kesiapan tanpa jaringan adalah dua status terpisah.
 
 ## 4. Alur Pengguna
 
@@ -143,11 +147,10 @@ Pada 31 Desember 2026 pemilik memajukan deployment tampilan Tahap 2 untuk ditinj
 1. Pengguna membuka landing page di `https://amilin.exposia.web.id`.
 2. Memilih **Gunakan Offline**.
 3. Di produksi, pengguna diarahkan ke `https://amilin-off.exposia.web.id/`.
-4. Pengguna memasang PWA melalui browser.
-5. Pengguna membuat akun lokal atau menyiapkan pengguna lokal.
-6. Aplikasi menyimpan data ke IndexedDB.
-7. Setelah app shell ter-cache, aplikasi dapat digunakan tanpa koneksi internet.
-8. Pengguna membuka aplikasi berikutnya melalui ikon PWA.
+4. Dengan koneksi internet, pengguna memasang aplikasi melalui dialog browser atau mengikuti petunjuk sesuai perangkat.
+5. Buka dari ikon aplikasi saat masih terhubung. Tunggu sampai muncul **Siap digunakan tanpa internet**. Pengguna dapat menutup aplikasi, memutus jaringan dan membukanya kembali melalui ikon.
+6. Sampai Tahap 3.2, layar yang terbuka adalah pratinjau Offline. Uji dianggap berhasil di perangkat jika halaman dan petunjuknya tetap terbuka dalam mode pesawat, termasuk saat Wi-Fi dimatikan.
+7. Pada tahap lanjutan, pengguna menyiapkan akun lokal, masuk dan mengakses dashboard. Data operasional disimpan di IndexedDB. Kebijakan akun pertama, kolom pendaftaran dan izin pengguna belum ditetapkan.
 
 Catatan:
 - Jika pengguna kembali membuka landing page, tombol Offline tetap mengarah ke PWA yang sama.
@@ -609,15 +612,29 @@ Pemilik meminta kontak WhatsApp pada beranda sesuai Bagian 3.1. Pemeriksaan form
 
 Perbandingan build lokal pada 13 ukuran layar di Chromium menunjukkan empat permintaan saat membuka beranda dan CLS 0 pada kedua versi. Ukuran gabungan JavaScript dan CSS terkompresi gzip bertambah sekitar 3,3 kB. Angka ini berlaku untuk simulasi lokal. Performa lapangan, peringkat pencarian dan penerimaan pesan di perangkat fisik belum diukur.
 
-**Sebelum Tahap 3.** Tinjau tampilan langsung sesuai Bagian 3.6 dan tunggu persetujuan pemilik proyek. Setelah disetujui, tinjau butir 5, 8 dan 9 pada Bagian 15 sebelum mengerjakan bagian yang bergantung pada keputusan tersebut.
+**Penutupan Tahap 2 pada 1 Januari 2027.** Pemilik menyetujui penutupan setelah peninjauan langsung. Perubahan WhatsApp masuk ke `main` melalui [PR #2](https://github.com/hand24guns/exposia-ziswaf/pull/2) pada [commit f944b7f](https://github.com/hand24guns/exposia-ziswaf/commit/f944b7fc00464b377c458edfb715c63f1da93c06). Pemeriksaan di situs mencakup panel WhatsApp, panduan instalasi, kedua tombol edisi, tautan Daftar serta muat ulang halaman login dan registrasi. Login dan pendaftaran Online tetap berupa pratinjau sampai Tahap 7.
 
 ### Tahap 3: Offline PWA
-- Manifest dan icon.
-- Service worker/app shell caching.
-- Dexie schema dan migration.
-- Autentikasi lokal.
-- Pengguna lokal dan pengaturan.
-- Uji penggunaan setelah koneksi diputus.
+
+| Langkah | Ruang lingkup | Status per 1 Januari 2027 |
+|---|---|---|
+| 3.1 | Manifest, ikon, halaman pemasangan dan panduan perangkat | Implementasi dan uji lokal selesai. Uji di HP fisik masih terbuka. |
+| 3.2 | Service Worker, cache aplikasi, uji tanpa jaringan dan deployment untuk uji HP | Uji tanpa jaringan di Chromium lulus. Uji di HP fisik masih terbuka. |
+| 3.3 | Skema Dexie, IndexedDB dan migrasi | Menunggu persetujuan |
+| 3.4 | Registrasi awal dan identitas organisasi | Menunggu persetujuan |
+| 3.5 | Login, logout dan sesi lokal | Menunggu persetujuan |
+| 3.6 | Pengguna lokal, peran dan pengaturan | Menunggu persetujuan |
+| 3.7 | Kerangka dashboard dan pengujian menyeluruh tanpa jaringan | Menunggu persetujuan |
+
+Sebelum menetapkan skema, konfirmasikan retensi dan penghapusan data (butir 9). Sebelum menyimpan identitas organisasi, konfirmasikan butir 8. Sebelum autentikasi atau kontrak izin, konfirmasikan pembagian izin (butir 5). Lihat Bagian 15. Penutupan Tahap 2 tidak menetapkan jawaban untuk ketiga butir itu.
+
+**Hasil uji Tahap 3.1–3.2 pada 1 Januari 2027**
+
+- Target Offline menggunakan `vite-plugin-pwa` 2.0.0 dan Workbox 7.4.1. Manifest memakai nama **EXPOSIA ZISWAF Offline**, nama pendek **ZISWAF**, mode `standalone`, alamat awal dan cakupan `/`. Ikon PNG tersedia dalam ukuran 192 dan 512 piksel, termasuk versi maskable 512 piksel dan ikon Apple 180 piksel.
+- Tampilkan **Pasang aplikasi** saat browser menyediakan dialog pemasangan, atau **Cara memasang** untuk petunjuk manual. Aplikasi yang terbuka dalam mode mandiri menyediakan tombol **Muat ulang**.
+- Worker browser `/sw.js` menyimpan delapan berkas build dalam cache `amilin-offline-shell`. Workbox melacak revisi aset dan membersihkan entri lama saat aktivasi. Halaman meminta konfirmasi dari Service Worker yang mengontrolnya sebelum menampilkan **Siap digunakan tanpa internet**. Jika cache belum lengkap, **Coba lagi** memeriksa dan mengambil kembali berkas yang hilang.
+- `npm run check` lulus, termasuk 35 uji unit dan tiga build. Sebanyak 48 uji Playwright lulus di Chromium 158 pada desktop, tablet dan HP emulasi. Pengujian memeriksa manifest, ukuran ikon, isolasi origin, panduan, keadaan cache parsial, pemulihan dan pembukaan tab baru tanpa jaringan. Pemeriksaan tambahan berhasil membuka halaman tanpa jaringan setelah proses browser ditutup lalu dijalankan lagi dengan profil yang sama.
+- Uji otomatis menyimulasikan pembatalan dan konfirmasi instalasi. Pemasangan melalui dialog OS, tampilan ikon serta pembukaan melalui ikon pada HP fisik tetap harus dibuktikan di perangkat. Gunakan urutan pada Bagian 4.1. Simpan hasil uji HP terpisah dari hasil emulasi.
 
 ### Tahap 4: Domain dan transaksi
 - Master kategori.

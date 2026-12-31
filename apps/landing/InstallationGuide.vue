@@ -1,39 +1,8 @@
 <script setup lang="ts">
-import desktop from 'bootstrap-icons/icons/pc-display.svg'
-import android from 'bootstrap-icons/icons/android2.svg'
-import apple from 'bootstrap-icons/icons/apple.svg'
+import { guides } from '../../packages/shared-ui/installation'
 import chevron from 'bootstrap-icons/icons/chevron-down.svg'
 
 const offlineUrl = import.meta.env.VITE_OFFLINE_URL
-const guides = [
-  {
-    name: 'Komputer',
-    browser: 'Chrome',
-    icon: desktop,
-    steps: [
-      'Buka menu tiga titik. Di bagian Transmisikan, simpan, dan bagikan, pilih Instal halaman sebagai aplikasi.',
-      'Konfirmasi pemasangan. Jika ada ikon Instal di bilah alamat, Anda juga bisa memulai dari sana.',
-    ],
-  },
-  {
-    name: 'Android',
-    browser: 'Chrome',
-    icon: android,
-    steps: [
-      'Ketuk menu tiga titik di sebelah bilah alamat, lalu pilih Instal dan buat pintasan.',
-      'Pilih Instal dan ikuti petunjuk hingga ikon aplikasi muncul di layar utama.',
-    ],
-  },
-  {
-    name: 'iPhone dan iPad',
-    browser: 'Safari',
-    icon: apple,
-    steps: [
-      'Ketuk Bagikan, lalu pilih Tambah ke Layar Utama. Di iPad, ketuk Lihat Lainnya jika diperlukan.',
-      'Aktifkan Buka sebagai App Web jika tersedia, lalu ketuk Tambah.',
-    ],
-  },
-]
 </script>
 
 <template>
@@ -47,8 +16,8 @@ const guides = [
         Lanjutkan dari sana sesuai panduan perangkat Anda.
       </p>
       <p class="small">
-        Panduan ini berlaku setelah edisi Offline dirilis. Versi pratinjau belum mendukung
-        penggunaan tanpa internet.
+        Pratinjau ini mendukung pemasangan dan uji buka ulang tanpa internet. Login dan pencatatan
+        belum tersedia.
       </p>
     </div>
     <div>
@@ -63,8 +32,8 @@ const guides = [
         <ol>
           <li v-for="step in guide.steps" :key="step">{{ step }}</li>
           <li>
-            Buka kembali aplikasi lewat ikonnya. Tunggu hingga persiapan awal selesai sebelum
-            memutus koneksi.
+            Buka kembali aplikasi lewat ikonnya. Tunggu sampai muncul “Siap digunakan tanpa
+            internet” sebelum memutus koneksi.
           </li>
         </ol>
       </details>

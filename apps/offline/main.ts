@@ -1,11 +1,5 @@
-import icon from 'bootstrap-icons/icons/laptop.svg'
+import './pwa'
 import { mountApp } from '../../packages/shared-ui/mount'
-import BuildPreview from '../../packages/shared-ui/BuildPreview.vue'
+import OfflinePage from './OfflinePage.vue'
 
-mountApp([
-  {
-    path: '/',
-    component: BuildPreview,
-    props: { title: 'Edisi Offline', icon },
-  },
-])
+mountApp([{ path: '/', component: OfflinePage }])
