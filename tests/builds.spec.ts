@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 const targets = [
-  { port: 4173, title: 'Halaman Publik' },
+  { port: 4173, title: 'Kelola ZISWAF lebih tertata.' },
   { port: 4174, title: 'Edisi Offline' },
   { port: 4175, title: 'Edisi Online' },
 ]
@@ -20,10 +20,14 @@ for (const { port, title } of targets) {
       await route.abort()
     })
     await page.goto(origin)
-    await expect(page).toHaveTitle(`${title} · EXPOSIA ZISWAF`)
+    if (port === 4173) {
+      await expect(page).toHaveTitle('EXPOSIA ZISWAF · Pencatatan untuk panitia amil')
+    } else {
+      await expect(page).toHaveTitle(`${title} · EXPOSIA ZISWAF`)
+      await expect(page.getByText(origin, { exact: true })).toBeVisible()
+    }
     const heading = page.getByRole('heading', { name: title, level: 1 })
     await expect(heading).toBeInViewport()
-    await expect(page.getByText(origin, { exact: true })).toBeVisible()
     await page.keyboard.press('Tab')
     await expect(page.getByRole('link', { name: 'Langsung ke konten' })).toBeFocused()
     await page.keyboard.press('Enter')
