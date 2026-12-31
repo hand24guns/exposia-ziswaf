@@ -1,8 +1,8 @@
 # EXPOSIA ZISWAF
 ## Product Requirements & Technical Architecture
-**Dokumen dasar pengembangan | Versi 1.9 | 1 Januari 2027**
+**Dokumen dasar pengembangan | Versi 1.9.1 | 1 Januari 2027**
 
-**Tahap 2 ditutup.** Pemilik menyetujui Tahap 3.1 dan 3.2 untuk pemasangan PWA, penggunaan tanpa jaringan dan uji di HP melalui Cloudflare. Tahap 3.3 dan seterusnya menunggu persetujuan.
+**Tahap 2 ditutup. Tahap 3.1 dan 3.2 sudah tayang untuk uji HP.** Pemasangan dan akses tanpa jaringan menunggu verifikasi di perangkat fisik. Tahap 3.3 dan seterusnya belum dimulai dan memerlukan persetujuan pemilik.
 
 ---
 
@@ -618,8 +618,8 @@ Perbandingan build lokal pada 13 ukuran layar di Chromium menunjukkan empat perm
 
 | Langkah | Ruang lingkup | Status per 1 Januari 2027 |
 |---|---|---|
-| 3.1 | Manifest, ikon, halaman pemasangan dan panduan perangkat | Implementasi dan uji lokal selesai. Uji di HP fisik masih terbuka. |
-| 3.2 | Service Worker, cache aplikasi, uji tanpa jaringan dan deployment untuk uji HP | Uji tanpa jaringan di Chromium lulus. Uji di HP fisik masih terbuka. |
+| 3.1 | Manifest, ikon, halaman pemasangan dan panduan perangkat | Tayang di Cloudflare. Uji pemasangan pada HP fisik masih terbuka. |
+| 3.2 | Service Worker, cache aplikasi, uji tanpa jaringan dan deployment untuk uji HP | Tayang di Cloudflare. Uji tanpa jaringan di Chromium lulus. Uji di HP fisik masih terbuka. |
 | 3.3 | Skema Dexie, IndexedDB dan migrasi | Menunggu persetujuan |
 | 3.4 | Registrasi awal dan identitas organisasi | Menunggu persetujuan |
 | 3.5 | Login, logout dan sesi lokal | Menunggu persetujuan |
@@ -635,6 +635,17 @@ Sebelum menetapkan skema, konfirmasikan retensi dan penghapusan data (butir 9). 
 - Worker browser `/sw.js` menyimpan delapan berkas build dalam cache `amilin-offline-shell`. Workbox melacak revisi aset dan membersihkan entri lama saat aktivasi. Halaman meminta konfirmasi dari Service Worker yang mengontrolnya sebelum menampilkan **Siap digunakan tanpa internet**. Jika cache belum lengkap, **Coba lagi** memeriksa dan mengambil kembali berkas yang hilang.
 - `npm run check` lulus, termasuk 35 uji unit dan tiga build. Sebanyak 48 uji Playwright lulus di Chromium 158 pada desktop, tablet dan HP emulasi. Pengujian memeriksa manifest, ukuran ikon, isolasi origin, panduan, keadaan cache parsial, pemulihan dan pembukaan tab baru tanpa jaringan. Pemeriksaan tambahan berhasil membuka halaman tanpa jaringan setelah proses browser ditutup lalu dijalankan lagi dengan profil yang sama.
 - Uji otomatis menyimulasikan pembatalan dan konfirmasi instalasi. Pemasangan melalui dialog OS, tampilan ikon serta pembukaan melalui ikon pada HP fisik tetap harus dibuktikan di perangkat. Gunakan urutan pada Bagian 4.1. Simpan hasil uji HP terpisah dari hasil emulasi.
+
+**Deployment untuk uji HP pada 1 Januari 2027**
+
+Perubahan aplikasi masuk ke `main` melalui [PR #3](https://github.com/hand24guns/exposia-ziswaf/pull/3) pada [commit 819cb62](https://github.com/hand24guns/exposia-ziswaf/commit/819cb62f952faf19000e7ee28ff6b22aaad3aa49). Isi 53 berkas pada cabang yang digabungkan cocok dengan salinan yang diuji. Instalasi bersih menghasilkan build Offline dan landing yang identik dengan hasil uji.
+
+| Worker | Versi aktif saat pemeriksaan | Hasil pemeriksaan langsung |
+|---|---|---|
+| [amilin-offline](https://amilin-off.exposia.web.id/) | `6d28decb` (100%) | Halaman menampilkan **Siap digunakan tanpa internet** saat pertama dibuka dan setelah dimuat ulang. Panduan pemasangan dapat dibuka. |
+| [amilin-landing](https://amilin.exposia.web.id/) | `77b8e9b3` (100%) | **Gunakan Offline** membuka PWA hingga status siap. Petunjuk Android dan tujuan WhatsApp sesuai. **Gunakan Online**, muat ulang `/login` dan **Daftar** tetap membuka pratinjau yang sesuai. |
+
+Deployment ini mempertahankan domain dan Worker Online yang ada. Pengujian tanpa jaringan dilakukan pada build lokal, sedangkan pemeriksaan HTTPS dilakukan dengan jaringan aktif. Saat pemilik menguji di HP, catat perangkat dan browser, apakah ikon muncul, apakah **Siap digunakan tanpa internet** tampil saat dibuka dari ikon, serta hasil buka ulang dan **Muat ulang** dengan data seluler dan Wi-Fi mati. Tunggu persetujuan terpisah sebelum memulai Tahap 3.3.
 
 ### Tahap 4: Domain dan transaksi
 - Master kategori.
