@@ -16,9 +16,9 @@ Jalankan tiap server dalam terminal terpisah. Port dibuat tetap agar origin tida
 
 ## Landing page dan navigasi
 
-Buka [beranda lokal](http://localhost:4173/) saat ketiga server berjalan. **Gunakan Offline** membuka kerangka Offline. **Gunakan Online** membuka [form login](http://localhost:4173/login) pada origin yang sama. **Daftar** di dalam form membuka [pratinjau pendaftaran](http://localhost:4175/register).
+Buka [beranda lokal](http://localhost:4173/) saat ketiga server berjalan. **Gunakan Offline** membuka halaman pemasangan Offline. **Gunakan Online** membuka [form login](http://localhost:4173/login) pada origin yang sama. **Daftar** di dalam form membuka [pratinjau pendaftaran](http://localhost:4175/register).
 
-Gunakan data contoh. Form hanya memeriksa isian kosong. Tombol **Masuk** tidak mengirim data, membuat sesi, atau membuka dashboard. Panduan pemasangan menjelaskan alur setelah PWA tersedia. Lihat batas implementasi pada Bagian 13 dokumen arsitektur.
+Gunakan data contoh. Form hanya memeriksa isian kosong. Tombol **Masuk** tidak mengirim data, membuat sesi, atau membuka dashboard. Lihat batas implementasi pada Bagian 13 dokumen arsitektur.
 
 | Lingkungan      | Perintah                                             | Tujuan dan direktori                                                                                 |
 | --------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
@@ -29,6 +29,19 @@ Gunakan data contoh. Form hanya memeriksa isian kosong. Tombol **Masuk** tidak m
 Untuk pratinjau HTTPS, isi `PREVIEW_OFFLINE_ORIGIN` dan `PREVIEW_ONLINE_ORIGIN` di lingkungan build atau di `apps/landing/.env.preview.local`. Gunakan dua origin HTTPS pratinjau yang terpisah dari landing dan dari produksi, tanpa path atau kredensial. Alamat tujuan akan terlihat di browser. Build pratinjau berhenti jika kedua nilai tidak lengkap. Untuk uji lokal, kedua variabel ini tidak diperlukan.
 
 Ketika pengujian hosting diizinkan, pastikan permintaan langsung dan muat ulang `/login` di landing serta `/register` di Online mengembalikan `index.html` milik aplikasi masing-masing. Perintah build tidak melakukan deployment.
+
+## Menguji PWA Offline
+
+Gunakan `npm run build:offline` lalu `npm run preview:offline`. Buka [edisi Offline lokal](http://localhost:4174/) atau [pratinjau HTTPS di HP](https://amilin-off.exposia.web.id/). Gunakan profil browser biasa. Server pengembangan tidak memasang Service Worker. Jalankan pengembangan dan pratinjau di profil terpisah agar cache pratinjau tidak menutupi perubahan lokal.
+
+1. Saat terhubung ke internet, pilih **Pasang aplikasi**. Jika browser belum menawarkan pemasangan, buka **Cara memasang** dan ikuti petunjuk perangkat.
+2. Buka ZISWAF melalui ikon. Tunggu **Siap digunakan tanpa internet**, lalu tutup aplikasi.
+3. Aktifkan mode pesawat dan matikan Wi-Fi. Buka lagi dari ikon, pastikan halaman tampil, lalu pilih **Muat ulang**.
+4. Jika persiapan gagal, hubungkan perangkat ke internet, periksa ruang penyimpanan, lalu pilih **Coba lagi**.
+
+Hanya `apps/offline` yang menghasilkan manifest dan Service Worker. Vite menyusun daftar aset lokal saat build. Workbox menyimpan aset per revisi dalam cache `amilin-offline-shell` dan memperbaruinya saat versi baru terpasang. Peringatan kesiapan berasal dari pemeriksaan isi cache oleh Service Worker yang mengontrol halaman. Pada 3.1–3.2 belum ada akun, penyimpanan operasional atau transaksi.
+
+Untuk Cloudflare, unggah **isi** direktori hasil build sesuai Worker. Pastikan halaman utama, `/sw.js`, `/manifest.webmanifest` dan ikon dilayani dari akar domain Offline. Jangan mengalihkan permintaan aset yang hilang ke halaman HTML. Pertahankan akses langsung ke `/login` pada landing. Uji kembali akses dari ikon setelah pembaruan.
 
 ## Pemeriksaan
 
