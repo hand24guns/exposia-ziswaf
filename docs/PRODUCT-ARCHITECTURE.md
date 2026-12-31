@@ -1,8 +1,8 @@
 # EXPOSIA ZISWAF
 ## Product Requirements & Technical Architecture
-**Dokumen dasar pengembangan | Versi 1.5 | 31 Desember 2026**
+**Dokumen dasar pengembangan | Versi 1.7 | 31 Desember 2026**
 
-**Tahap 1 selesai diuji pada 31 Desember 2026.** Tahap 2 belum dimulai dan memerlukan persetujuan pemilik proyek.
+**Tahap 2 lulus uji lokal.** Pada 31 Desember 2026 pemilik menyetujui penggabungan ke `main` dan peninjauan langsung di Cloudflare sebelum Tahap 3. Tahap 3 belum dimulai dan tetap memerlukan persetujuan tersendiri.
 
 ---
 
@@ -40,7 +40,7 @@ Desktop menjadi prioritas desain dan pengujian. Landing page serta kedua edisi a
 
 ## 3. Struktur Domain dan Deployment
 
-Pemilik menetapkan ketiga alamat produksi pada 31 Desember 2026. Aktivasi DNS, HTTPS dan deployment dilakukan terpisah pada Tahap 8.
+Pemilik menetapkan ketiga alamat produksi pada 31 Desember 2026. Untuk peninjauan Tahap 2, pemilik mengizinkan penggunaan alamat produksi sebagai staging sementara sesuai Bagian 3.6. Persiapan rilis operasional tetap di Tahap 8.
 
 | Target | Alamat produksi | Peran |
 |---|---|---|
@@ -107,6 +107,7 @@ Pada Tahap 0, tim memetakan kebutuhan akses. Hak akun Cloudflare, status zona da
 | Kapan | Layanan | Akses dan pemeriksaan |
 |---|---|---|
 | Tahap 1–6 | Pengembangan lokal di workspace cloud | Build dan pengujian lokal ketiga target dapat berlangsung tanpa kredensial produksi. |
+| Setelah Tahap 2 | Peninjauan langsung di Cloudflare | Periksa akun, zona, izin Worker serta konflik pada setiap hostname sebelum memasang aset statis dan Custom Domain sesuai Bagian 3.6. |
 | Tahap 7 | Workers dan D1 untuk Online | Uji API dan migrasi dengan D1 lokal lebih dulu. Jika memakai D1 jarak jauh, minta akses baca untuk pemeriksaan atau `D1 Edit` untuk membuat basis data dan menerapkan migrasi pada akun tujuan. Pisahkan data uji dari data produksi. |
 | Tahap 8 | Workers dan Static Assets | Verifikasi akun tujuan dan izin mengunggah Worker beserta asetnya, termasuk `Workers Scripts Edit`. Periksa konfigurasi build dan direktori hasil build tiap target. |
 | Tahap 8 | D1 produksi | Hubungkan D1 melalui binding pada Worker Online saja. Verifikasi basis data sasaran dan cadangan sebelum migrasi. Landing page dan Offline tidak memerlukan akses D1. |
@@ -119,6 +120,15 @@ Pada Tahap 0, tim memetakan kebutuhan akses. Hak akun Cloudflare, status zona da
 - Tinjau izin token build, cakupan akun, cabang rilis dan aturan publikasi sebelum mengaktifkan integrasi. Jangan simpan token dalam repositori atau kode frontend. Aktifkan deployment produksi hanya pada tahap rilis yang disetujui.
 
 Rujukan teknis Cloudflare untuk [Workers dan Static Assets](https://developers.cloudflare.com/workers/static-assets/), [D1](https://developers.cloudflare.com/d1/get-started/), [izin API](https://developers.cloudflare.com/fundamentals/api/reference/permissions/), [Custom Domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/), [integrasi GitHub](https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/github-integration/), [konfigurasi Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/) dan [build monorepo](https://developers.cloudflare.com/workers/ci-cd/builds/advanced-setups/).
+
+### 3.6 Peninjauan langsung sebelum Tahap 3
+
+Pada 31 Desember 2026 pemilik memajukan deployment tampilan Tahap 2 untuk ditinjau tanpa menyiapkan laptop. Gunakan hasil pengujian yang sudah digabungkan ke `main` dan alamat produksi sebagai staging sementara.
+
+- Sajikan aset statis landing dan form `/login` melalui Cloudflare Workers Static Assets. Tujuan Offline dan Online pada Bagian 3.1 tetap terpisah. Keduanya hanya menampilkan kerangka dan halaman penanda yang sudah ada.
+- Unggah hanya hasil build untuk masing-masing target. Periksa akses HTTPS, kedua tombol, tautan **Daftar** serta akses langsung dan muat ulang `/login` dan `/register`. Jangan menimpa layanan yang sudah ada pada hostname tujuan.
+- Selama review, gunakan data contoh, minta mesin pencari tidak mengindeks halaman dan ingat bahwa URL dapat dibuka publik. Jangan mengaktifkan penyimpanan operasional, D1, autentikasi atau pendaftaran akun. Tidak ada izin untuk memulai Tahap 3.
+- Keputusan ini mengizinkan pengujian langsung. Verifikasi keberhasilan deployment dari status di Cloudflare dan pengujian URL. Uji rilis produksi secara menyeluruh tetap mengikuti Tahap 8.
 
 ## 4. Alur Pengguna
 
@@ -561,7 +571,7 @@ Pekerjaan dimulai dari isi `main` pada [commit a44bbad](https://github.com/hand2
 | Target build | Setiap perintah build menghasilkan direktori mandiri di `apps/landing/dist/`, `apps/offline/dist/`, atau `apps/online/dist/`. Setiap aplikasi memiliki router dan instans Pinia sendiri. |
 | Tampilan dan akses | 9 uji Playwright lulus di Chromium 158 untuk tiga origin lokal pada desktop 1440 × 900, tablet 768 × 1024 dan HP 360 × 800. Uji memeriksa identitas target, asal permintaan, fokus keyboard, muat ulang, serta lebar halaman. Pemeriksaan tambahan mencakup layar selebar 320 piksel. |
 
-**Batas hasil.** Ketiga halaman di `/` adalah pratinjau kerangka responsif. Pengujian dilakukan dengan emulasi di workspace. Alur pengguna, formulir, tabel, instalasi PWA, penyimpanan operasional, autentikasi dan API mengikuti tahapan masing-masing. Belum ada pengujian perangkat fisik, deployment atau perubahan DNS. Kriteria lintas tahap di Bagian 16 tetap berlaku. Tunggu persetujuan pemilik sebelum memulai Tahap 2.
+**Batas hasil.** Ketiga halaman di `/` adalah pratinjau kerangka responsif. Pengujian dilakukan dengan emulasi di workspace. Alur pengguna, formulir, tabel, instalasi PWA, penyimpanan operasional, autentikasi dan API mengikuti tahapan masing-masing. Belum ada pengujian perangkat fisik, deployment atau perubahan DNS. Kriteria lintas tahap di Bagian 16 tetap berlaku. Pemilik kemudian menyetujui dimulainya Tahap 2.
 
 ### Tahap 2: Landing page
 - Informasi produk dan fitur.
@@ -569,6 +579,23 @@ Pekerjaan dimulai dari isi `main` pada [commit a44bbad](https://github.com/hand2
 - Siapkan tampilan form login beserta tautan **Daftar**. Uji ketiga tujuan navigasi dengan konfigurasi lokal pada Bagian 3.1.
 - Panduan instalasi PWA.
 - Uji tampilan utama di desktop, kemudian periksa navigasi dan kedua tombol pada tablet dan HP.
+
+**Hasil Tahap 2 pada 31 Desember 2026**
+
+Pekerjaan di cabang `phase-2-landing` melanjutkan `phase-1-fondasi` dari [commit 6d36377](https://github.com/hand24guns/exposia-ziswaf/commit/6d36377dc2553cf97dac7437d6f25056de351bfa). Saat pengujian lokal selesai, `main` masih memuat Tahap 0. Pemilik kemudian menyetujui unggahan seluruh perubahan ke repositori privat dan penggabungannya ke `main`. Gunakan riwayat GitHub sebagai acuan. Patch versi 1.6 adalah cadangan sebelum penggabungan dan tidak perlu diterapkan ulang pada cabang yang telah memuat Tahap 2.
+
+| Area | Hasil dan batas pemeriksaan |
+|---|---|
+| Beranda | Menjelaskan pencatatan, penyaluran, laporan dan riwayat. Perbandingan edisi menerangkan penyimpanan lokal, akses dari beberapa perangkat serta pemindahan data manual. Harga, paket dan kuota belum ditampilkan. |
+| Navigasi | Ketiga tujuan lokal pada Bagian 3.1 lulus uji. **Gunakan Offline** membuka kerangka Offline. **Gunakan Online** dan **Masuk** di header membuka `/login` pada landing. **Daftar** di dalam form membuka halaman penanda `/register` pada Online. |
+| Pratinjau login | Akses langsung dan muat ulang `/login` berhasil. Label sementara **ID pengguna** tidak menetapkan jenis identitas akun. Form memeriksa isian kosong, menampilkan pesan, dan mengosongkan kata sandi setelah kedua isian terisi. Uji dengan data contoh tidak menghasilkan permintaan jaringan atau perubahan pada localStorage dan sessionStorage saat mengisi dan mengirim form. |
+| Panduan | Petunjuk pemasangan untuk Chrome di komputer dan Android serta Safari di iPhone dan iPad. Ada penjelasan tentang koneksi awal, risiko kehilangan data dan cadangan. Panduan mengacu pada edisi Offline setelah dirilis. |
+| Lingkungan build | Mode lokal, pratinjau HTTPS dan produksi memiliki hasil terpisah. Pratinjau memerlukan dua origin uji yang berbeda. Tujuan tautan ketiga mode diperiksa pada hasil build secara lokal. Konfigurasi ada di `apps/landing/` dan perintahnya tercantum di README. |
+| Pengujian | `npm run check` lulus, termasuk format, lint, typecheck, 35 uji unit dan tiga build. Sebanyak 21 uji Playwright lulus di Chromium 158 pada desktop 1440 × 900, tablet 768 × 1024 dan HP 360 × 800. Pengujian mencakup akses keyboard, emulasi sentuhan dan lebar halaman. Tampilan juga diperiksa pada lebar 320 piksel. |
+
+**Batas uji lokal.** Pengujian menggunakan emulasi. Hasil ini tidak mencakup uji perangkat fisik, pemasangan PWA, penggunaan tanpa jaringan, autentikasi, pendaftaran akun, deployment, atau perubahan DNS. Konfirmasikan identitas login ketika merancang autentikasi Online pada Tahap 7. Verifikasi alamat produksi beserta HTTPS dan pemuatan ulang rute pada Tahap 8. Kriteria lintas tahap di Bagian 16 tetap berlaku.
+
+**Sebelum Tahap 3.** Tinjau tampilan langsung sesuai Bagian 3.6 dan tunggu persetujuan pemilik proyek. Setelah disetujui, tinjau butir 5, 8 dan 9 pada Bagian 15 sebelum mengerjakan bagian yang bergantung pada keputusan tersebut.
 
 ### Tahap 3: Offline PWA
 - Manifest dan icon.
@@ -653,7 +680,7 @@ Pada Tahap 1 pemilik menyelesaikan butir 4 (nominal uang, Bagian 6.1) dan meneta
 | 2 | Untuk zakat fitrah uang, apakah nominalnya tetap, dipilih dari ketentuan lembaga atau diisi bebas? | Cara input dan validasi nominal per transaksi | Tahap 4, sebelum membuat formulir penerimaan. |
 | 3 | Kategori mustahik apa yang dipakai dan data apa yang wajib diperiksa untuk penerima individu atau kelompok? | Kategori penerima dan validasi penyaluran | Tahap 4, sebelum menetapkan skema penerima dan aturan penyaluran. |
 | 5 | Bagaimana master izin mengatur pencatatan penerimaan dan penyaluran, pembatalan, laporan, pengelolaan pengguna, ekspor, restore dan merge untuk setiap peran? | Nama peran telah disepakati. Pembagian izin serta cara mengelolanya masih terbuka. | Sebelum membuat kontrak izin. Konfirmasikan untuk Offline sebelum autentikasi Tahap 3 dan Online sebelum otorisasi Tahap 7. |
-| 6 | Apakah Online memiliki paket berlangganan, batas jumlah pengguna atau kuota data per organisasi? | Registrasi, pembatasan penggunaan dan informasi paket | Tahap 7 sebelum menerapkan batas layanan. Konfirmasi lebih awal jika paket akan ditampilkan di landing page Tahap 2. |
+| 6 | Apakah Online memiliki paket berlangganan, batas jumlah pengguna atau kuota data per organisasi? | Registrasi, pembatasan penggunaan dan informasi paket | Tahap 7 sebelum menerapkan batas layanan. Landing page Tahap 2 tidak menampilkan paket atau kuota. |
 | 7 | Berapa batas ukuran file impor dan bagaimana kebijakan enkripsi cadangan? | Format cadangan, validasi impor dan pemulihan | Tahap 6, sebelum menetapkan format akhir dan pemeriksaan file. |
 | 8 | Identitas organisasi apa yang wajib tampil pada laporan dan bukti cetak? | Pengaturan organisasi dan tata letak cetak | Tahap 5 sebelum membuat laporan, atau Tahap 3 jika kolom identitas sudah disimpan dalam pengaturan. |
 | 9 | Berapa lama setiap jenis data disimpan dan kapan penghapusan diperbolehkan? | Penyimpanan, migrasi, riwayat dan audit | Tahap 3 sebelum menetapkan skema penyimpanan lokal. Tinjau cakupan Online sebelum migrasi D1 pada Tahap 7. |
