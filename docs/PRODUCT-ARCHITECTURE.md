@@ -1,8 +1,8 @@
 # EXPOSIA ZISWAF
 ## Product Requirements & Technical Architecture
-**Dokumen dasar pengembangan | Versi 1.11.0 | 1 Januari 2027**
+**Dokumen dasar pengembangan | Versi 1.11.1 | 1 Januari 2027**
 
-**Tahap 3.4 selesai dikembangkan dan diuji di cabang kerja.** Registrasi awal Offline tersedia pada build cabang tersebut. Pratinjau Cloudflare masih pada Tahap 3.1–3.2. Uji pemasangan dan akses tanpa jaringan di HP fisik masih terbuka. Login, logout dan sesi lokal menunggu persetujuan Tahap 3.5.
+**Tahap 3.3 dan 3.4 sudah masuk ke `main` dan tayang di Cloudflare untuk uji coba.** [Edisi Offline](https://amilin-off.exposia.web.id/) memeriksa penyimpanan lokal dan menyediakan pendaftaran organisasi serta Superadmin satu kali per instalasi. Uji pemasangan dan akses tanpa jaringan di HP fisik masih terbuka. Login, logout dan sesi lokal menunggu persetujuan Tahap 3.5.
 
 ---
 
@@ -40,7 +40,7 @@ Desktop menjadi prioritas desain dan pengujian. Landing page serta kedua edisi a
 
 ## 3. Struktur Domain dan Deployment
 
-Pemilik menetapkan ketiga alamat produksi pada 31 Desember 2026. Pemilik mengizinkan penggunaan alamat produksi sebagai staging sementara untuk peninjauan Tahap 2 dan uji pemasangan Offline pada Tahap 3.1–3.2 sesuai Bagian 3.6. Persiapan rilis operasional tetap di Tahap 8.
+Pemilik menetapkan ketiga alamat produksi pada 31 Desember 2026. Pemilik mengizinkan penggunaan alamat produksi sebagai staging sementara untuk peninjauan Tahap 2 serta uji pemasangan, penyimpanan dan pendaftaran Offline pada Tahap 3.1–3.4 sesuai Bagian 3.6. Persiapan rilis operasional tetap di Tahap 8.
 
 | Target | Alamat produksi | Peran |
 |---|---|---|
@@ -133,12 +133,14 @@ Pada 31 Desember 2026 pemilik memajukan deployment tampilan Tahap 2 untuk ditinj
 
 - Sajikan aset statis landing dan form `/login` melalui Cloudflare Workers Static Assets. Tujuan Offline dan Online pada Bagian 3.1 tetap terpisah. Pada Tahap 2, tujuan Offline dan Online hanya menampilkan kerangka dan halaman penanda.
 - Unggah hanya hasil build untuk masing-masing target. Periksa akses HTTPS, kedua tombol, tautan **Daftar** serta akses langsung dan muat ulang `/login` dan `/register`. Jangan menimpa layanan yang sudah ada pada hostname tujuan.
-- Selama review, gunakan data contoh, minta mesin pencari tidak mengindeks halaman dan ingat bahwa URL dapat dibuka publik. Jangan mengaktifkan penyimpanan operasional, D1, autentikasi atau pendaftaran akun.
+- Selama peninjauan Tahap 2, gunakan data contoh, minta mesin pencari tidak mengindeks halaman dan ingat bahwa URL dapat dibuka publik. Jangan mengaktifkan penyimpanan operasional, D1, autentikasi atau pendaftaran akun.
 - Keputusan ini mengizinkan pengujian langsung. Verifikasi keberhasilan deployment dari status di Cloudflare dan pengujian URL. Uji rilis produksi secara menyeluruh tetap mengikuti Tahap 8.
 
 **Uji pemasangan di HP pada 1 Januari 2027.** Pemilik mengizinkan deployment Tahap 3.1–3.2 ke Worker `amilin-offline` pada `https://amilin-off.exposia.web.id/`. Gunakan hasil build Offline yang telah diuji. Selaraskan petunjuk di `amilin-landing` dengan kemampuan pratinjau. Pertahankan pembatasan indeks mesin pencari. Jangan mengubah Worker Online, DNS atau binding basis data.
 
-Service Worker hanya mengontrol origin Offline dengan cakupan `/`. Simpan halaman awal dan aset build lokal yang diperlukan, termasuk ikon dan manifest. Jangan menyimpan permintaan operasional, menyentuh cache aplikasi lain, atau menambahkan sinkronisasi. Tampilkan kesiapan setelah cache tersedia. Jika persiapan gagal, beri petunjuk untuk mencoba lagi dengan internet. Pemasangan dan kesiapan tanpa jaringan adalah dua status terpisah.
+Service Worker hanya mengontrol origin Offline dengan cakupan `/`. Simpan halaman awal dan aset build lokal yang diperlukan, termasuk ikon dan manifest. Jangan menyimpan permintaan operasional, menyentuh cache aplikasi lain, atau menambahkan sinkronisasi. Tampilkan kesiapan setelah cache tersedia dan, sejak Tahap 3.3, setelah database lokal lulus pemeriksaan. Jika persiapan gagal, beri petunjuk untuk mencoba lagi dengan internet. Pemasangan dan kesiapan tanpa jaringan adalah dua status terpisah.
+
+**Uji penyimpanan dan registrasi Offline pada 1 Januari 2027.** Pemilik menyetujui penggabungan Tahap 3.3–3.4 ke `main` dan deployment ke `amilin-offline`. Pratinjau mengizinkan pendaftaran awal pada penyimpanan lokal sesuai Bagian 7.6. Gunakan data contoh di profil browser uji tersendiri karena aplikasi belum menyediakan reset. Login dan sesi lokal belum aktif. Hasil pemeriksaan tercatat di Bagian 13.
 
 ## 4. Alur Pengguna
 
@@ -665,8 +667,8 @@ Perbandingan build lokal pada 13 ukuran layar di Chromium menunjukkan empat perm
 |---|---|---|
 | 3.1 | Manifest, ikon, halaman pemasangan dan panduan perangkat | Tayang di Cloudflare. Uji pemasangan pada HP fisik masih terbuka. |
 | 3.2 | Service Worker, cache aplikasi, uji tanpa jaringan dan deployment untuk uji HP | Tayang di Cloudflare. Uji tanpa jaringan di Chromium lulus. Uji di HP fisik masih terbuka. |
-| 3.3 | Skema Dexie, IndexedDB dan migrasi | Implementasi dan uji lokal selesai di cabang kerja. Belum ditayangkan. |
-| 3.4 | Registrasi awal dan identitas organisasi | Implementasi dan uji lokal selesai di cabang kerja. Belum ditayangkan. |
+| 3.3 | Skema Dexie, IndexedDB dan migrasi | Masuk ke `main` dan tayang di Cloudflare. Uji migrasi lulus. Penyimpanan lokal siap pada pemeriksaan HTTPS. |
+| 3.4 | Registrasi awal dan identitas organisasi | Masuk ke `main` dan tayang di Cloudflare. Formulir dan validasi diperiksa lewat HTTPS. Uji di HP fisik masih terbuka. |
 | 3.5 | Login, logout dan sesi lokal | Menunggu persetujuan |
 | 3.6 | Pengguna lokal, peran dan pengaturan | Menunggu persetujuan |
 | 3.7 | Kerangka dashboard dan pengujian menyeluruh tanpa jaringan | Menunggu persetujuan |
@@ -703,7 +705,7 @@ Pemilik menyetujui Tahap 3.3 dan menetapkan retensi Offline. Pekerjaan di [caban
 | Kualitas | `npm run check` lulus untuk format, lint, tipe, 46 uji unit dan tiga build. Sebanyak 60 uji Playwright lulus di Chromium 158 pada desktop, tablet dan HP emulasi. Cakupan mencakup isolasi origin, akses tanpa jaringan, pemulihan izin, tab yang menahan migrasi dan penolakan database yang lebih baru. |
 | Pembaruan dari 3.2 | Uji tambahan di profil Chromium yang sama berhasil memperbarui Service Worker, membuka versi 3.3, menutup browser, mematikan server dan membuka ulang tanpa jaringan. UUID instalasi tetap sama. |
 
-Batas pengujian mencakup pratinjau dan data contoh. Antarmuka registrasi, autentikasi, pengaturan pengguna, transaksi, void, audit operasional, serta ekspor dan impor mengikuti tahap masing-masing. Belum ada pengujian pada HP fisik atau deployment untuk Tahap 3.3. Pemilik kemudian menyetujui Tahap 3.4.
+Batas pengujian mencakup pratinjau dan data contoh. Antarmuka registrasi, autentikasi, pengaturan pengguna, transaksi, void, audit operasional, serta ekspor dan impor mengikuti tahap masing-masing. Saat uji lokal Tahap 3.3 selesai, pengujian pada HP fisik dan deployment masih tertunda. Pemilik kemudian menyetujui Tahap 3.4.
 
 **Hasil Tahap 3.4 pada 1 Januari 2027**
 
@@ -716,7 +718,15 @@ Pekerjaan di [cabang Phase 3.4](https://github.com/hand24guns/exposia-ziswaf/tre
 | Kualitas | `npm run check` lulus untuk format, lint, tipe, 77 uji unit dan tiga build. Sebanyak 72 uji Playwright lulus di Chromium 158 pada desktop, tablet dan HP emulasi. Tampilan diperiksa hingga lebar 320 piksel. Hasil build landing dan Online tetap sama. |
 | Pembaruan PWA | Di profil Chromium yang sama, pembaruan dari build 3.3 ke 3.4 mempertahankan UUID instalasi. Setelah server dimatikan dan browser dibuka ulang tanpa jaringan, muat ulang `/daftar` serta pendaftaran berhasil. Setelah browser dibuka ulang lagi, pendaftaran tetap terkunci. |
 
-**Batas tahap.** Pengujian menggunakan data contoh. Belum ada uji HP fisik, penggabungan ke `main` atau deployment Tahap 3.3–3.4. Tunggu persetujuan untuk login, logout dan sesi lokal Tahap 3.5. Pengelolaan pengguna, dashboard dan fitur operasional mengikuti tahap masing-masing.
+**Penggabungan dan deployment Tahap 3.3–3.4 pada 1 Januari 2027**
+
+[PR #4](https://github.com/hand24guns/exposia-ziswaf/pull/4) menggabungkan kedua tahap ke `main` melalui [commit d534dde](https://github.com/hand24guns/exposia-ziswaf/commit/d534dde4f5ee6d4cfe0e705df79664813c189948). Isi seluruh 66 berkas hasil penggabungan cocok dengan salinan yang diuji. Setelah instalasi bersih dari `main`, `npm run check` lulus, termasuk 77 uji unit dan ketiga build. Seluruh 72 uji Playwright lulus. Setelah pembaruan langsung dari 3.2 ke 3.4 di Chromium, pendaftaran berhasil tanpa jaringan. Saat browser dibuka ulang, UUID instalasi tetap sama dan pendaftaran kedua terkunci.
+
+- Pada pukul 14.46 WIB, Cloudflare menerbitkan versi `c02bd94f` menggantikan `6d28decb` pada Worker `amilin-offline`. Status **Ready** dengan 100% trafik. Worker landing dan Online, DNS serta binding tidak berubah.
+- Paket unggahan berisi sepuluh berkas hasil build Offline dan `daftar.html`, salinan persis `index.html`. Perbarui salinan ini saat menyiapkan paket berikutnya agar [alamat pendaftaran](https://amilin-off.exposia.web.id/daftar) dapat dibuka langsung sebelum Service Worker aktif. Pengaturan ada di README.
+- Pemeriksaan HTTPS dengan jaringan aktif menunjukkan **Siap digunakan tanpa internet** dan **Penyimpanan lokal siap**. Tombol **Daftar**, akses langsung dan muat ulang `/daftar` membuka formulir. Pengiriman formulir kosong menampilkan enam pesan validasi. Nomor telepon atau WhatsApp tetap opsional. Tidak ada akun yang dibuat saat pemeriksaan di domain publik.
+
+**Batas tahap.** Pendaftaran hingga berhasil dan pembukaan ulang tanpa jaringan diuji pada build lokal dengan data contoh. Uji pemasangan dan pemakaian tanpa jaringan di HP fisik masih terbuka. Tunggu persetujuan untuk login, logout dan sesi lokal Tahap 3.5. Pengelolaan pengguna, dashboard dan fitur operasional mengikuti tahap masing-masing.
 
 ### Tahap 4: Domain dan transaksi
 - Master kategori.
