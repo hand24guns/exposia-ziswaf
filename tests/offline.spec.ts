@@ -78,7 +78,7 @@ test('buka di tab baru dan muat ulang sesudah jaringan diputus', async ({ page, 
   await openOffline(page)
   const before = await installation(page)
   expect(before).toEqual([
-    { installation_id: expect.stringMatching(/^[a-f0-9-]{36}$/), schema_version: 2 },
+    { installation_id: expect.stringMatching(/^[a-f0-9-]{36}$/), schema_version: 3 },
   ])
   await page.close()
   await context.setOffline(true)
@@ -105,7 +105,7 @@ test('buka di tab baru dan muat ulang sesudah jaringan diputus', async ({ page, 
   }))
   expect(info).toEqual({
     images: true,
-    db: [{ name: databaseName, version: 20 }],
+    db: [{ name: databaseName, version: 30 }],
     fits: true,
     localRequests: [true, true, true],
   })
@@ -122,6 +122,7 @@ test('cache parsial tidak diberi status siap dan dapat diperbaiki', async ({ pag
   })
   await page.reload()
   await expect(page.getByRole('status')).toContainText('Persiapan belum selesai')
+  await expect(page.getByRole('link', { name: 'Daftar' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Coba lagi' }).click()
   await expect(page.getByRole('status')).toHaveText(ready)
   expect(await installation(page)).toEqual(before)
@@ -198,6 +199,7 @@ test('jika IndexedDB diblokir, jangan tampilkan status siap meski cache lengkap'
   })
   await page.reload()
   await expect(page.getByRole('status')).toContainText('Penyimpanan lokal tidak bisa dibuka')
+  await expect(page.getByRole('link', { name: 'Daftar' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Pasang aplikasi' })).toHaveCount(0)
   await blockDatabase.dispose()
   await page.getByRole('button', { name: 'Muat ulang' }).click()
@@ -245,10 +247,11 @@ test('menunggu tab lama ditutup lalu memigrasikan data secara otomatis', async (
   )
   await page.goto(root)
   await expect(page.getByRole('status')).toContainText('Tutup tab')
+  await expect(page.getByRole('link', { name: 'Daftar' })).toHaveCount(0)
   await connection.evaluate((db) => db.close())
   await old.close()
   await expect(page.getByRole('status')).toHaveText(ready)
-  expect(await installation(page)).toEqual([{ installation_id: id, schema_version: 2 }])
+  expect(await installation(page)).toEqual([{ installation_id: id, schema_version: 3 }])
 })
 
 test('aplikasi lama tidak membuka atau mengubah versi database yang lebih baru', async ({
@@ -259,7 +262,7 @@ test('aplikasi lama tidak membuka atau mengubah versi database yang lebih baru',
   await page.evaluate(
     (name) =>
       new Promise<void>((resolve, reject) => {
-        const upgrade = indexedDB.open(name, 30)
+        const upgrade = indexedDB.open(name, 40)
         upgrade.onupgradeneeded = () => upgrade.result.createObjectStore('future')
         upgrade.onsuccess = () => {
           upgrade.result.close()
@@ -271,8 +274,9 @@ test('aplikasi lama tidak membuka atau mengubah versi database yang lebih baru',
   )
   await page.reload()
   await expect(page.getByRole('status')).toContainText('Data lokal tidak cocok')
+  await expect(page.getByRole('link', { name: 'Daftar' })).toHaveCount(0)
   expect(await page.evaluate(() => indexedDB.databases())).toEqual([
-    { name: databaseName, version: 30 },
+    { name: databaseName, version: 40 },
   ])
   expect(await installation(page)).toEqual(before)
 })
