@@ -1,29 +1,24 @@
 import { expect, test, type Page } from '@playwright/test'
-import { root, fields, openForm, fill, submit, readRecords, failNextAudit } from './offlineHelpers'
+import {
+  root,
+  fields,
+  openForm,
+  fill,
+  submit,
+  readRecords,
+  failNextAudit,
+  button,
+  click,
+  staff,
+  signIn,
+  newAccount,
+} from './offlineHelpers'
 
-const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
-const click = async (p: Page, name: string) => {
-  const item = button(p, name)
-  if (test.info().project.use.hasTouch) await item.tap()
-  else await item.click()
-}
-const staff = {
-  fullName: 'Petugas Contoh',
-  username: 'Panitia.02',
-  password: 'Uji#456',
-  confirmation: 'Uji#456',
-}
 const dialog = (p: Page) => p.getByRole('dialog', { name: 'Pengaturan' })
 const staffReport = (p: Page) =>
   p.getByRole('checkbox', { name: 'Staf/Panitia Amil · Lihat laporan' })
 const status = (p: Page) => dialog(p).getByRole('status')
 
-async function signIn(p: Page, account: { username: string; password: string } = fields) {
-  await p.locator('#login-username').fill(account.username)
-  await p.locator('#login-password').fill(account.password)
-  await click(p, 'Masuk')
-  await expect(p.getByText('Sesi aktif', { exact: true })).toBeVisible()
-}
 async function start(p: Page) {
   await openForm(p)
   await fill(p)
@@ -41,13 +36,6 @@ async function fit(p: Page) {
       ).every((el) => el.scrollWidth <= el.clientWidth + 1),
     ),
   ).toBe(true)
-}
-async function newAccount(p: Page) {
-  await click(p, 'Tambah pengguna')
-  for (const [key, value] of Object.entries(staff)) await p.locator('#user-' + key).fill(value)
-  await expect(p.getByLabel('Peran', { exact: true })).toHaveValue('Staf/Panitia Amil')
-  await click(p, 'Simpan pengguna')
-  await expect(status(p)).toContainText('ditambahkan')
 }
 async function secondTab(p: Page, account: { username: string; password: string } = fields) {
   const tab = await p.context().newPage()
