@@ -47,14 +47,26 @@ Gunakan data contoh dan profil browser uji tersendiri. Satu instalasi hanya dapa
 
 1. Buka [Offline lokal](http://localhost:4174/) atau [pratinjau HTTPS](https://amilin-off.exposia.web.id/), tunggu status siap, lalu matikan jaringan. Pilih **Daftar**. Muat ulang `/daftar` untuk memeriksa akses tanpa internet.
 2. Isi nama masjid atau lembaga dan alamat. Nomor telepon atau WhatsApp opsional. Isi nama lengkap Superadmin dan username tanpa spasi. Ketik kata sandi dua kali. Gunakan minimal 6 karakter, termasuk huruf besar, huruf kecil dan angka. Simbol boleh dipakai.
-3. Pilih **Daftar sekarang** dan pastikan muncul **Pendaftaran berhasil**. Buka ulang aplikasi. Status **Akun lokal sudah terdaftar** menggantikan formulir, termasuk saat membuka `/daftar` langsung. Login dan sesi lokal menunggu Tahap 3.5.
-4. Untuk uji lokal di DevTools, periksa satu baris di masing-masing tabel `settings`, `users`, `local_credentials` dan `audit_logs`. Hanya `local_credentials` memuat hasil derivasi kata sandi. Kecualikan seluruh tabel ini dari cadangan JSON. Jangan membagikan isinya.
+3. Pilih **Daftar sekarang** dan pastikan muncul **Pendaftaran berhasil**. Buka ulang aplikasi. Status **Akun lokal sudah terdaftar** menggantikan formulir pendaftaran, termasuk saat membuka `/daftar` langsung. Pada build 3.5, halaman ini juga menampilkan **Masuk ke akun lokal**.
+4. Untuk uji lokal di DevTools, periksa satu baris di masing-masing tabel `settings`, `users`, `local_credentials` dan `audit_logs`. Periksa sebelum mencoba login. Hanya `local_credentials` memuat hasil derivasi kata sandi. Kecualikan seluruh tabel ini dari cadangan JSON. Jangan membagikan isinya.
 
 Jika data lama terdeteksi tanpa identitas organisasi yang lengkap, aplikasi mengunci pendaftaran. Pertahankan data situs. Periksa versi aplikasi dan penyimpanan sebelum mencoba lagi.
 
+### Menguji login dan sesi lokal
+
+Gunakan build Offline Tahap 3.5. Akun yang dibuat dengan versi 3.4 tetap dapat digunakan pada profil browser dan alamat yang sama. Di perangkat bersama, jangan menyimpan kata sandi saat browser menawarkannya.
+
+1. Tunggu **Siap digunakan tanpa internet**, lalu putuskan jaringan. Bila instalasi masih kosong, daftarkan organisasi dan akun contoh. Pendaftaran tidak langsung membuat sesi.
+2. Di **Masuk ke akun lokal**, coba kata sandi yang salah. Pastikan kolom kata sandi kosong kembali dan identitas petugas belum muncul. Masuk dengan username dan kata sandi yang benar. Kapitalisasi username boleh berbeda. Spasi dan kapitalisasi kata sandi harus persis sama.
+3. Periksa **Sesi aktif**, nama petugas, peran dan organisasi. Buka tab kedua pada alamat yang sama. Tab kedua harus meminta login, sedangkan sesi pertama tetap aktif. Tidak ada batas waktu saat aplikasi dibiarkan terbuka.
+4. Pilih **Keluar** di tab pertama. Masuk ulang dan uji juga muat ulang serta tutup dan buka kembali aplikasi. Setiap kali, pastikan aplikasi meminta login dan pendaftaran tetap terkunci. Keluar dari setiap tab sebelum perangkat berpindah tangan.
+5. Periksa `audit_logs` sesuai Bagian 7.7. Menutup atau memuat ulang halaman mengakhiri sesi tanpa membuat catatan keluar manual. Dashboard dan pengelolaan akun belum tersedia.
+
+Jalankan `npm test -- authentication.test` untuk menguji autentikasi lokal. Setelah ketiga build tersedia, jalankan `npm run test:browser -- tests/authentication.spec.ts` untuk menguji form, sesi dan penanganan kegagalan audit.
+
 ### Memeriksa database Offline
 
-Gunakan profil browser uji tersendiri dan build lokal pada port 4174. Di DevTools, buka **Application → IndexedDB → exposia-ziswaf-offline**. Periksa sepuluh tabel. Saat pertama dibuka, hanya `app_meta` yang berisi data. Pastikan `installation_id` tidak berubah saat dimuat ulang tanpa jaringan dan `schema_version` bernilai 3. Landing dan Online tidak membuat database ini.
+Gunakan profil browser uji tersendiri dan build lokal pada port 4174. Di DevTools, buka **Application → IndexedDB → exposia-ziswaf-offline**. Periksa sepuluh tabel. Tahap 3.5 tetap menggunakan skema yang sama dengan 3.4. Saat pertama dibuka, hanya `app_meta` yang berisi data. Pastikan `installation_id` tidak berubah saat dimuat ulang tanpa jaringan dan `schema_version` bernilai 3. Landing dan Online tidak membuat database ini.
 
 Jika migrasi menunggu, tutup tab ZISWAF lain. Jika database tidak dapat dibuka, periksa izin penyimpanan dan ruang kosong, lalu muat ulang. Jangan menghapus data situs. Penolakan izin penyimpanan persisten tidak memblokir IndexedDB. Data dapat hilang jika browser membebaskan ruang, data situs dihapus, atau perangkat rusak.
 
@@ -64,7 +76,7 @@ Jalankan `npm test -- adapters/offline/database` untuk menguji pembuatan databas
 
 1. Setelah pengujian, salin **isi** `apps/offline/dist/` ke direktori paket kosong. Pertahankan struktur `assets/`, ikon dan `_headers`. Di akar paket, salin `index.html` menjadi `daftar.html` setiap kali membuat paket. Dengan begitu, `/daftar` bisa dibuka langsung sebelum Service Worker aktif.
 2. Kemas berkas di direktori tersebut menjadi ZIP tanpa folder pembungkus, lalu unggah ke Worker `amilin-offline`. Gunakan `/` untuk **Assets directory**, `auto-trailing-slash` untuk **HTML handling** dan `none` untuk **Not found handling**. Jangan mengalihkan permintaan aset yang hilang ke halaman HTML.
-3. Setelah deployment, periksa versi aktif dan trafik. Buka [halaman pendaftaran](https://amilin-off.exposia.web.id/daftar) di profil uji, muat ulang, lalu pilih **Kembali**. Pastikan status siap dan tautan **Daftar** tampil pada instalasi kosong. Uji pembaruan dan akses tanpa jaringan dari ikon aplikasi.
+3. Setelah deployment, periksa versi aktif dan trafik. Buka [halaman pendaftaran](https://amilin-off.exposia.web.id/daftar) di profil uji, muat ulang, lalu pilih **Kembali**. Pastikan status siap dan tautan **Daftar** tampil pada instalasi kosong. Uji pembaruan dan akses tanpa jaringan dari ikon aplikasi. Pada instalasi yang sudah terdaftar, periksa login di `/` dan pengalihan dari `/daftar` ke `/`.
 
 ## Pemeriksaan
 
@@ -84,7 +96,8 @@ npm run test:browser
 - `packages/shared-ui/` memuat kerangka Vue, Bootstrap, dan fungsi pemasangan router serta Pinia. Setiap pemanggilan membuat instans baru.
 - `packages/domain/` menyimpan tipe serta daftar nilai yang disetujui. Modul ini independen dari browser dan penyimpanan.
 - `packages/validation/` menggunakan Zod untuk memeriksa nilai yang masuk. Uji unit berada di sebelah skema.
-- `packages/application/` memvalidasi permintaan registrasi dan menyiapkan data organisasi, akun pertama dan audit.
-- `adapters/offline/auth/` menjalankan derivasi kata sandi dengan Web Crypto.
-- `adapters/offline/database/` mengelola Dexie, migrasi, registrasi atomik dan permintaan penyimpanan persisten. Komponen Vue membaca status melalui modul aplikasi.
+- `packages/application/` memvalidasi registrasi dan login, menyiapkan data awal, dan mengatur urutan verifikasi akun.
+- `adapters/offline/auth/` menjalankan derivasi dan pemeriksaan kata sandi dengan Web Crypto.
+- `adapters/offline/database/` mengelola Dexie, migrasi, registrasi atomik, pembacaan akun, audit dan permintaan penyimpanan persisten. Komponen Vue membaca status melalui modul aplikasi.
+- `apps/offline/session.ts` menyimpan identitas sesi di memori Pinia untuk tab aktif.
 - `tests/` berisi pemeriksaan lintas aplikasi pada hasil build, termasuk IndexedDB di Chromium.
