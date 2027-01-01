@@ -16,8 +16,8 @@ const offlineUrl = import.meta.env.VITE_OFFLINE_URL
         Lanjutkan dari sana sesuai panduan perangkat Anda.
       </p>
       <p class="small">
-        Pratinjau ini mendukung pemasangan dan uji buka ulang tanpa internet. Login dan pencatatan
-        belum tersedia.
+        Setelah memasang, buka aplikasi dari ikon. Daftar sekali di perangkat ini, lalu masuk dengan
+        akun lokal. Gunakan data contoh selama uji coba. Pencatatan belum tersedia.
       </p>
     </div>
     <div>

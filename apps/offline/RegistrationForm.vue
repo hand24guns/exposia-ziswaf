@@ -160,8 +160,8 @@ async function submit() {
         <p>
           <img :src="shield" alt="" width="22" height="22" />
           <span
-            >Data hanya tersimpan di perangkat ini. Gunakan data contoh saat uji coba. Login belum
-            tersedia.</span
+            >Data hanya tersimpan di perangkat ini. Gunakan data contoh saat uji coba. Setelah
+            mendaftar, masuk dengan akun ini.</span
           >
         </p>
         <div class="buttons">
