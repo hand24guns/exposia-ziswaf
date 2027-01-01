@@ -2,6 +2,7 @@
 import { ref, useTemplateRef } from 'vue'
 import { guides } from '../../packages/shared-ui/installation'
 import { busy, canInstall, connected, installed, install, prepare, state } from './pwa'
+import { persistent } from './storage'
 import MosqueHorizon from './MosqueHorizon.vue'
 import download from 'bootstrap-icons/icons/download.svg'
 import reload from 'bootstrap-icons/icons/arrow-clockwise.svg'
@@ -25,7 +26,7 @@ const steps = [
     'Aktifkan mode pesawat',
     'Tunggu sampai aplikasi siap, lalu tutup aplikasi dan matikan juga Wi-Fi.',
   ],
-  ['Buka kembali', 'Ketuk ikon ZISWAF. Jika halaman ini muncul, uji berhasil.'],
+  ['Buka kembali', 'Ketuk ikon ZISWAF. Pastikan status siap muncul lagi tanpa internet.'],
 ]
 function showGuide() {
   help.value?.showModal()
@@ -45,7 +46,10 @@ function refresh() {
           }}
         </p>
         <h1 id="title">Edisi <em>Offline</em></h1>
-        <p v-if="!connected && state === 'ready'">
+        <p v-if="state === 'incompatible' || state === 'storage-error' || state === 'blocked'">
+          Periksa penyimpanan di perangkat ini sebelum melanjutkan.
+        </p>
+        <p v-else-if="!connected && state === 'ready'">
           Aplikasi dapat dibuka tanpa internet di perangkat ini.
         </p>
         <p v-else-if="installed">Buka ZISWAF langsung dari ikon aplikasi di perangkat ini.</p>
@@ -55,7 +59,12 @@ function refresh() {
             <img :src="reload" alt="" width="20" height="20" />Coba lagi
           </button>
         </div>
-        <div v-else-if="state !== 'unsupported' && state !== 'dev'" class="actions">
+        <div v-else-if="state === 'storage-error' || state === 'incompatible'" class="actions">
+          <button class="primary" type="button" @click="refresh">
+            <img :src="reload" alt="" width="20" height="20" />Muat ulang
+          </button>
+        </div>
+        <div v-else-if="state === 'ready' || state === 'checking'" class="actions">
           <button
             v-if="installed || !connected"
             class="primary"
@@ -85,7 +94,7 @@ function refresh() {
     </section>
     <div
       class="status"
-      :class="{ warn: state === 'error' || state === 'unsupported' }"
+      :class="{ warn: !['ready', 'checking', 'dev'].includes(state) }"
       role="status"
       aria-live="polite"
     >
@@ -96,19 +105,32 @@ function refresh() {
       ></span>
       <img v-else :src="state === 'ready' ? success : alert" width="21" height="21" alt="" />
       <span v-if="state === 'ready'">Siap digunakan tanpa internet</span>
-      <span v-else-if="state === 'checking'"
-        >Menyiapkan aplikasi. Tetap terhubung ke internet.</span
-      >
+      <span v-else-if="state === 'checking'">Memeriksa aplikasi dan penyimpanan lokal…</span>
       <span v-else-if="state === 'dev'"
         >Untuk menguji pemasangan, gunakan hasil build Offline.</span
       >
       <span v-else-if="state === 'unsupported'"
         >Buka halaman ini melalui HTTPS di Chrome atau Safari, lalu izinkan penyimpanan situs.</span
       >
-      <span v-else
-        >Persiapan belum selesai. Periksa koneksi dan ruang penyimpanan, lalu coba lagi.</span
-      >
+      <span v-else-if="state === 'blocked'">
+        Tutup tab atau jendela ZISWAF lain di perangkat ini. Pembaruan akan berlanjut otomatis.
+      </span>
+      <span v-else-if="state === 'incompatible'">
+        Data lokal tidak cocok dengan versi aplikasi ini. Buka versi terbaru dan muat ulang. Jangan
+        hapus data situs.
+      </span>
+      <span v-else-if="state === 'storage-error'">
+        Penyimpanan lokal tidak bisa dibuka. Periksa izin penyimpanan situs dan ruang kosong, lalu
+        muat ulang. Jangan hapus data situs.
+      </span>
+      <span v-else>
+        Persiapan belum selesai. Periksa koneksi dan ruang penyimpanan, lalu coba lagi.
+      </span>
     </div>
+    <p v-if="state === 'ready' || state === 'dev'" class="storage-note">
+      Penyimpanan lokal siap. Data bisa hilang jika data situs dihapus atau perangkat rusak.
+      <span v-if="persistent === false">Browser juga bisa menghapus data saat ruang menipis.</span>
+    </p>
     <section class="instructions" aria-labelledby="test-title">
       <h2 id="test-title">Uji tanpa internet</h2>
       <ol>
@@ -285,6 +307,12 @@ button:disabled {
 }
 .warn img {
   filter: none;
+}
+.storage-note {
+  max-width: 52rem;
+  color: #46605c;
+  font-size: 0.92rem;
+  margin: 0.45rem 0 0 calc(21px + 0.65rem);
 }
 .instructions {
   border: 1px solid var(--line);
