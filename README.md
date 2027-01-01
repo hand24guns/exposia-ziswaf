@@ -39,7 +39,7 @@ Gunakan `npm run build:offline` lalu `npm run preview:offline`. Buka [edisi Offl
 3. Aktifkan mode pesawat dan matikan Wi-Fi. Buka lagi dari ikon, pastikan halaman tampil, lalu pilih **Muat ulang**.
 4. Jika persiapan gagal, hubungkan perangkat ke internet, periksa ruang penyimpanan, lalu pilih **Coba lagi**.
 
-Hanya `apps/offline` yang menghasilkan manifest dan Service Worker. Vite menyusun daftar aset lokal saat build. Workbox menyimpan aset per revisi dalam cache `amilin-offline-shell` dan memperbaruinya saat versi baru terpasang. Sejak Tahap 3.3 status siap memerlukan cache lengkap dan database lokal yang valid. Pratinjau HTTPS sudah mencakup Tahap 3.5. Untuk memperbarui instalasi lama, buka aplikasi saat terhubung ke internet, tutup semua tab dan jendela ZISWAF, lalu buka kembali dari ikon. Jangan menghapus data situs.
+Hanya `apps/offline` yang menghasilkan manifest dan Service Worker. Vite menyusun daftar aset lokal saat build. Workbox menyimpan aset per revisi dalam cache `amilin-offline-shell` dan memperbaruinya saat versi baru terpasang. Sejak Tahap 3.3 status siap memerlukan cache lengkap dan database lokal yang valid. Pratinjau HTTPS sudah mencakup Tahap 3.6. Untuk memperbarui instalasi lama, buka aplikasi saat terhubung ke internet, tutup semua tab dan jendela ZISWAF, lalu buka kembali dari ikon. Jangan menghapus data situs.
 
 ### Menguji registrasi awal Offline
 
@@ -66,7 +66,7 @@ Jalankan `npm test -- authentication.test` untuk menguji autentikasi lokal. Sete
 
 ### Menguji Pengaturan Offline pada Tahap 3.6
 
-Gunakan build lokal dengan profil uji terpisah. Matikan jaringan sesudah muncul **Siap digunakan tanpa internet**. Untuk mencoba beberapa peran, buka dua tab pada profil yang sama dan masuk secara terpisah.
+Gunakan [pratinjau Offline](https://amilin-off.exposia.web.id/) atau build lokal dengan profil uji terpisah. Matikan jaringan sesudah muncul **Siap digunakan tanpa internet**. Untuk mencoba beberapa peran, buka dua tab pada profil yang sama dan masuk secara terpisah.
 
 1. Masuk sebagai Superadmin. Buka **Pengaturan → Pengguna → Tambah pengguna**. Buat akun Staf/Panitia Amil, lalu coba username yang sama dengan kapitalisasi berbeda. Pastikan hanya ada satu akun baru.
 2. Masuk sebagai Staf di tab kedua dan buka **Izin saya**. Pastikan hanya dua izin pencatatan yang tampil. Kembali ke tab pertama, pilih **Master izin**, centang **Lihat laporan** untuk Staf, lalu pilih **Simpan izin**. Periksa perubahan di tab kedua. Izin ini baru dapat dipakai untuk melihat laporan pada Tahap 5.
