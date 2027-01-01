@@ -2,6 +2,8 @@
 
 Baca [dokumen arsitektur](docs/PRODUCT-ARCHITECTURE.md) sebelum mengubah kode. Dokumen tersebut memuat keputusan produk, batas tiap tahap, dan aturan pengembangan.
 
+Repositori ini terbuka untuk kolaborasi melalui issue dan pull request. Gunakan data contoh. Jangan sertakan token, kata sandi atau data pengguna asli dalam kode, tangkapan layar maupun laporan masalah.
+
 ## Menjalankan proyek
 
 Gunakan Node.js 24 dan npm 11. Dari direktori utama, jalankan `npm ci`. Versi Node yang diuji tercatat di `.nvmrc`. Semua aplikasi berbagi satu lockfile.
@@ -39,7 +41,7 @@ Gunakan `npm run build:offline` lalu `npm run preview:offline`. Buka [edisi Offl
 3. Aktifkan mode pesawat dan matikan Wi-Fi. Buka lagi dari ikon, pastikan halaman tampil, lalu pilih **Muat ulang**.
 4. Jika persiapan gagal, hubungkan perangkat ke internet, periksa ruang penyimpanan, lalu pilih **Coba lagi**.
 
-Hanya `apps/offline` yang menghasilkan manifest dan Service Worker. Vite menyusun daftar aset lokal saat build. Workbox menyimpan aset per revisi dalam cache `amilin-offline-shell` dan memperbaruinya saat versi baru terpasang. Sejak Tahap 3.3 status siap memerlukan cache lengkap dan database lokal yang valid. Pratinjau HTTPS sudah mencakup Tahap 3.6. Untuk memperbarui instalasi lama, buka aplikasi saat terhubung ke internet, tutup semua tab dan jendela ZISWAF, lalu buka kembali dari ikon. Jangan menghapus data situs.
+Hanya `apps/offline` yang menghasilkan manifest dan Service Worker. Vite menyusun daftar aset lokal saat build. Workbox menyimpan aset per revisi dalam cache `amilin-offline-shell` dan memperbaruinya saat versi baru terpasang. Sejak Tahap 3.3 status siap memerlukan cache lengkap dan database lokal yang valid. Pratinjau HTTPS sudah mencakup Tahap 3.7. Untuk memperbarui instalasi lama, buka aplikasi saat terhubung ke internet, tutup semua tab dan jendela ZISWAF, lalu buka kembali dari ikon. Jangan menghapus data situs.
 
 ### Menguji registrasi awal Offline
 
@@ -54,13 +56,13 @@ Jika data lama terdeteksi tanpa identitas organisasi yang lengkap, aplikasi meng
 
 ### Menguji login dan sesi lokal
 
-Gunakan [pratinjau Offline](https://amilin-off.exposia.web.id/) untuk Tahap 3.6 atau build lokal untuk Tahap 3.7. Akun yang dibuat dengan versi 3.4 tetap dapat digunakan pada profil browser dan alamat yang sama. Di perangkat bersama, jangan menyimpan kata sandi saat browser menawarkannya.
+Gunakan [pratinjau Offline](https://amilin-off.exposia.web.id/) atau build lokal Tahap 3.7. Akun yang dibuat dengan versi 3.4 tetap dapat digunakan pada profil browser dan alamat yang sama. Di perangkat bersama, jangan menyimpan kata sandi saat browser menawarkannya.
 
 1. Tunggu **Siap digunakan tanpa internet**, lalu putuskan jaringan. Bila instalasi masih kosong, daftarkan organisasi dan akun contoh. Pendaftaran tidak langsung membuat sesi.
 2. Di **Masuk ke akun lokal**, coba kata sandi yang salah. Pastikan kolom kata sandi kosong kembali dan identitas petugas belum muncul. Masuk dengan username dan kata sandi yang benar. Kapitalisasi username boleh berbeda. Spasi dan kapitalisasi kata sandi harus persis sama.
-3. Periksa **Sesi aktif**, nama petugas, peran dan organisasi. Buka tab kedua pada alamat yang sama. Tab kedua harus meminta login, sedangkan sesi pertama tetap aktif. Tidak ada batas waktu saat aplikasi dibiarkan terbuka.
+3. Setelah aplikasi memeriksa profil, pastikan **Dashboard Offline** menampilkan **Sesi aktif**, nama petugas, peran dan organisasi. Buka tab kedua pada alamat yang sama. Tab kedua harus meminta login, sedangkan sesi pertama tetap aktif. Tidak ada batas waktu saat aplikasi dibiarkan terbuka.
 4. Pilih **Keluar** di tab pertama. Masuk ulang dan uji juga muat ulang serta tutup dan buka kembali aplikasi. Setiap kali, pastikan aplikasi meminta login dan pendaftaran tetap terkunci. Keluar dari setiap tab sebelum perangkat berpindah tangan.
-5. Periksa `audit_logs` sesuai Bagian 7.7. Menutup atau memuat ulang halaman mengakhiri sesi tanpa membuat catatan keluar manual. Pada build lokal 3.7, aplikasi membuka dashboard setelah memeriksa profil.
+5. Periksa `audit_logs` sesuai Bagian 7.7. Menutup atau memuat ulang halaman mengakhiri sesi tanpa membuat catatan keluar manual.
 
 Jalankan `npm test -- authentication.test` untuk menguji autentikasi lokal. Setelah ketiga build tersedia, jalankan `npm run test:browser -- tests/authentication.spec.ts` untuk menguji form, sesi dan penanganan kegagalan audit.
 
@@ -79,13 +81,13 @@ Jalankan `npm test -- offlinePermissions settings.test` untuk memeriksa aturan i
 
 ### Menguji Dashboard Offline pada Tahap 3.7
 
-Gunakan build lokal di [port 4174](http://localhost:4174/) dengan profil uji terpisah dan data contoh. Pratinjau HTTPS masih memakai 3.6.
+Gunakan [pratinjau Offline](https://amilin-off.exposia.web.id/) atau [build lokal](http://localhost:4174/) dengan profil uji terpisah dan data contoh. Jika masih melihat tampilan 3.6, buka aplikasi saat terhubung ke internet, tutup seluruh tab dan jendela ZISWAF, lalu buka kembali dari ikon.
 
 1. Tunggu **Siap digunakan tanpa internet**. Putuskan koneksi. Daftarkan instalasi kosong atau pakai akun uji yang sudah ada. Masuk sebagai Superadmin. Di **Dashboard Offline**, periksa nama, organisasi, peran, status sesi dan keterangan **Tanpa jaringan**.
 2. Periksa **Ringkasan ZISWAF**. Kartu **Penerimaan** dan **Penyaluran** menjelaskan jenis pencatatan. Belum ada tombol transaksi atau nilai laporan. Buka **Pengaturan** dan tambahkan Staf.
 3. Di tab lain, masuk sebagai Staf dan buka **Izin saya**. Kembali ke tab Superadmin. Di **Master izin**, matikan **Catat penyaluran** untuk Staf dan simpan. Di tab Staf, pastikan hanya kartu **Penerimaan** yang tersisa. Matikan juga **Catat penerimaan**. Staf tetap bisa masuk dan keluar. Aplikasi menjelaskan bahwa peran ini belum mendapat izin pencatatan.
 4. Aktifkan kembali izin uji. Sambungkan dan putuskan jaringan. Pastikan keterangan jaringan berubah dan sesi tetap aktif. Tutup seluruh jendela browser dan buka kembali tanpa jaringan. Pastikan aplikasi meminta login dan memakai akun serta izin terakhir. Ulangi dengan **Muat ulang** dan **Keluar**.
-5. Pada HP fisik setelah deployment, ulangi lewat ikon PWA dalam mode pesawat dengan Wi-Fi mati. Catat model HP, browser, keberhasilan pemasangan, pembukaan ulang, login dan perubahan izin. Jangan menghapus data situs ketika memperbarui aplikasi.
+5. Pada HP fisik, ulangi lewat ikon PWA dalam mode pesawat dengan Wi-Fi mati. Catat model HP, browser, keberhasilan pemasangan, pembukaan ulang, login dan perubahan izin. Jangan menghapus data situs ketika memperbarui aplikasi.
 
 Jalankan `npm run test:browser -- tests/dashboard.spec.ts` setelah ketiga build tersedia. Playwright memakai profil Chromium sementara untuk memeriksa pembukaan ulang setelah proses browser ditutup. Uji ini terpisah dari pemasangan lewat sistem operasi HP.
 
