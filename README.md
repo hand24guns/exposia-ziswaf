@@ -39,7 +39,7 @@ Gunakan `npm run build:offline` lalu `npm run preview:offline`. Buka [edisi Offl
 3. Aktifkan mode pesawat dan matikan Wi-Fi. Buka lagi dari ikon, pastikan halaman tampil, lalu pilih **Muat ulang**.
 4. Jika persiapan gagal, hubungkan perangkat ke internet, periksa ruang penyimpanan, lalu pilih **Coba lagi**.
 
-Hanya `apps/offline` yang menghasilkan manifest dan Service Worker. Vite menyusun daftar aset lokal saat build. Workbox menyimpan aset per revisi dalam cache `amilin-offline-shell` dan memperbaruinya saat versi baru terpasang. Sejak Tahap 3.3 status siap memerlukan cache lengkap dan database lokal yang valid. Pratinjau HTTPS sudah mencakup Tahap 3.4. Jika tombol **Daftar** belum muncul pada instalasi kosong versi lama, buka aplikasi saat terhubung, tutup semua tab dan jendela ZISWAF, lalu buka kembali dari ikon. Jangan menghapus data situs.
+Hanya `apps/offline` yang menghasilkan manifest dan Service Worker. Vite menyusun daftar aset lokal saat build. Workbox menyimpan aset per revisi dalam cache `amilin-offline-shell` dan memperbaruinya saat versi baru terpasang. Sejak Tahap 3.3 status siap memerlukan cache lengkap dan database lokal yang valid. Pratinjau HTTPS sudah mencakup Tahap 3.5. Untuk memperbarui instalasi lama, buka aplikasi saat terhubung ke internet, tutup semua tab dan jendela ZISWAF, lalu buka kembali dari ikon. Jangan menghapus data situs.
 
 ### Menguji registrasi awal Offline
 
@@ -47,14 +47,14 @@ Gunakan data contoh dan profil browser uji tersendiri. Satu instalasi hanya dapa
 
 1. Buka [Offline lokal](http://localhost:4174/) atau [pratinjau HTTPS](https://amilin-off.exposia.web.id/), tunggu status siap, lalu matikan jaringan. Pilih **Daftar**. Muat ulang `/daftar` untuk memeriksa akses tanpa internet.
 2. Isi nama masjid atau lembaga dan alamat. Nomor telepon atau WhatsApp opsional. Isi nama lengkap Superadmin dan username tanpa spasi. Ketik kata sandi dua kali. Gunakan minimal 6 karakter, termasuk huruf besar, huruf kecil dan angka. Simbol boleh dipakai.
-3. Pilih **Daftar sekarang** dan pastikan muncul **Pendaftaran berhasil**. Buka ulang aplikasi. Status **Akun lokal sudah terdaftar** menggantikan formulir pendaftaran, termasuk saat membuka `/daftar` langsung. Pada build 3.5, halaman ini juga menampilkan **Masuk ke akun lokal**.
+3. Pilih **Daftar sekarang** dan pastikan muncul **Pendaftaran berhasil**. Buka ulang aplikasi. Status **Akun lokal sudah terdaftar** menggantikan formulir pendaftaran, termasuk saat membuka `/daftar` langsung. Mulai Tahap 3.5, halaman ini juga menampilkan **Masuk ke akun lokal**.
 4. Untuk uji lokal di DevTools, periksa satu baris di masing-masing tabel `settings`, `users`, `local_credentials` dan `audit_logs`. Periksa sebelum mencoba login. Hanya `local_credentials` memuat hasil derivasi kata sandi. Kecualikan seluruh tabel ini dari cadangan JSON. Jangan membagikan isinya.
 
 Jika data lama terdeteksi tanpa identitas organisasi yang lengkap, aplikasi mengunci pendaftaran. Pertahankan data situs. Periksa versi aplikasi dan penyimpanan sebelum mencoba lagi.
 
 ### Menguji login dan sesi lokal
 
-Gunakan build Offline Tahap 3.5. Akun yang dibuat dengan versi 3.4 tetap dapat digunakan pada profil browser dan alamat yang sama. Di perangkat bersama, jangan menyimpan kata sandi saat browser menawarkannya.
+Gunakan [pratinjau Offline](https://amilin-off.exposia.web.id/) atau build lokal Tahap 3.5. Akun yang dibuat dengan versi 3.4 tetap dapat digunakan pada profil browser dan alamat yang sama. Di perangkat bersama, jangan menyimpan kata sandi saat browser menawarkannya.
 
 1. Tunggu **Siap digunakan tanpa internet**, lalu putuskan jaringan. Bila instalasi masih kosong, daftarkan organisasi dan akun contoh. Pendaftaran tidak langsung membuat sesi.
 2. Di **Masuk ke akun lokal**, coba kata sandi yang salah. Pastikan kolom kata sandi kosong kembali dan identitas petugas belum muncul. Masuk dengan username dan kata sandi yang benar. Kapitalisasi username boleh berbeda. Spasi dan kapitalisasi kata sandi harus persis sama.
