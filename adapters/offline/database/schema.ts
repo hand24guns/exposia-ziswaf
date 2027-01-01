@@ -4,7 +4,7 @@ import type { UUID } from '../../../packages/domain'
 import { uuidSchema } from '../../../packages/validation'
 
 export const databaseName = 'exposia-ziswaf-offline'
-export const schemaVersion = 2
+export const schemaVersion = 3
 
 // Versi 1 merupakan dasar migrasi internal. Tahap 3.2 belum memakai IndexedDB.
 const baseStores = {
@@ -49,7 +49,7 @@ function versionedStorage(factory: IDBFactory) {
         if (event.oldVersion === 0) return
         const stores = request.result.objectStoreNames
         const known =
-          event.oldVersion === 10 &&
+          (event.oldVersion === 10 || event.oldVersion === 20) &&
           stores.length === Object.keys(baseStores).length &&
           Object.keys(baseStores).every((key) => stores.contains(key))
         if (!known) {
@@ -62,7 +62,7 @@ function versionedStorage(factory: IDBFactory) {
   }
 }
 
-function createDatabase() {
+function createDatabase(allowCreate: boolean) {
   const db = new Dexie(databaseName, {
     autoOpen: false,
     indexedDB: versionedStorage(indexedDB),
@@ -80,8 +80,21 @@ function createDatabase() {
       await meta.update(previous.installation_id, { schema_version: 2 })
     })
 
+  db.version(3)
+    .stores({
+      users: 'id, &username_key',
+      settings: 'id, &key',
+      local_credentials: 'user_id',
+    })
+    .upgrade(async (tx) => {
+      const meta = tx.table<Installation, UUID>('app_meta')
+      const previous = await readInstallation(meta, 2)
+      await meta.update(previous.installation_id, { schema_version: 3 })
+    })
+
   // Instalasi baru langsung memakai skema terakhir. Jangan menimpa identitas saat dibuka lagi.
   db.on('populate', async (tx) => {
+    if (!allowCreate) throw new IncompatibleDatabase()
     await tx.table<Installation, UUID>('app_meta').add({
       installation_id: uuidSchema.parse(crypto.randomUUID()),
       schema_version: schemaVersion,
@@ -90,14 +103,21 @@ function createDatabase() {
   return db
 }
 
-export async function prepareDatabase(onBlocked: () => void) {
-  const db = createDatabase()
-  db.on('blocked', onBlocked)
+// Verifikasi metadata dan operasi dijalankan pada satu snapshot, termasuk saat dua tab berlomba.
+export async function withInstallation<T>(
+  mode: 'r' | 'rw',
+  operation: (db: Dexie, installation: Installation) => Promise<T>,
+  onBlocked?: () => void,
+): Promise<T> {
+  const db = createDatabase(mode === 'r')
+  if (onBlocked) db.on('blocked', onBlocked)
   try {
     await db.open()
-    return await readInstallation(db.table<Installation, UUID>('app_meta'), schemaVersion)
+    return await db.transaction(mode, db.tables, async () => {
+      const meta = await readInstallation(db.table<Installation, UUID>('app_meta'), schemaVersion)
+      return operation(db, meta)
+    })
   } finally {
-    // Tidak ada operasi lain pada layar pemasangan. Lepaskan koneksi untuk tab berikutnya.
     db.close()
   }
 }

@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { Dexie } from 'dexie'
 import { afterEach, expect, it } from 'vitest'
 import { uuidSchema } from '../../../packages/validation'
-import { databaseName, IncompatibleDatabase, prepareDatabase, schemaVersion } from './schema'
+import { databaseName, IncompatibleDatabase, withInstallation, schemaVersion } from './schema'
 
 // Spesifikasi terpisah agar perubahan deklarasi produksi tidak ikut mengubah fixture.
 const v1 = {
@@ -25,7 +25,7 @@ const transaction = {
 }
 const item = { id: crypto.randomUUID(), transaction_id: transaction.id, amount: 12000 }
 const audit = { id: crypto.randomUUID() }
-const prepare = () => prepareDatabase(() => {})
+const prepare = () => withInstallation('r', async (_db, installation) => installation)
 
 afterEach(async () => {
   await Dexie.delete(databaseName)
@@ -56,15 +56,17 @@ async function seed(meta: { installation_id: string; schema_version: number } = 
   }
 }
 
-it('membuat satu identitas instalasi dan delapan tabel kosong walau dua tab dibuka bersamaan', async () => {
+it('membuat satu identitas instalasi dan sembilan tabel kosong walau dua tab dibuka bersamaan', async () => {
   const [first, otherTab] = await Promise.all([prepare(), prepare()])
   expect(first).toEqual(otherTab)
   expect(uuidSchema.parse(first.installation_id)).toBe(first.installation_id)
   expect(first.schema_version).toBe(schemaVersion)
   expect(await prepare()).toEqual(first)
   await inspect(async (db) => {
-    expect(db.verno).toBe(2)
-    expect(db.tables.map((table) => table.name).sort()).toEqual(Object.keys(v1).sort())
+    expect(db.verno).toBe(3)
+    expect(db.tables.map((table) => table.name).sort()).toEqual(
+      [...Object.keys(v1), 'local_credentials'].sort(),
+    )
     for (const table of db.tables) {
       expect(table.schema.primKey.auto).toBe(false)
       expect(await table.toArray()).toEqual(table.name === 'app_meta' ? [first] : [])
@@ -72,9 +74,9 @@ it('membuat satu identitas instalasi dan delapan tabel kosong walau dua tab dibu
   })
 })
 
-it('migrasi v1 ke v2 mempertahankan UUID, transaksi void, rincian, dan audit', async () => {
+it('migrasi v1 melalui v2 ke v3 mempertahankan UUID, transaksi void, rincian, dan audit', async () => {
   await seed()
-  const expected = { ...installation, schema_version: 2 }
+  const expected = { ...installation, schema_version: 3 }
   expect(await prepare()).toEqual(expected)
   expect(await prepare()).toEqual(expected)
   await inspect(async (db) => {
@@ -105,7 +107,7 @@ it('membatalkan perubahan indeks dan versi jika metadata lama tidak valid', asyn
 
 it('menolak versi lebih baru tanpa menambahkan atau menghapus tabel', async () => {
   const db = new Dexie(databaseName)
-  db.version(3).stores({ future: 'id' })
+  db.version(4).stores({ future: 'id' })
   try {
     await db.table('future').add(audit)
   } finally {
@@ -113,7 +115,7 @@ it('menolak versi lebih baru tanpa menambahkan atau menghapus tabel', async () =
   }
   await expect(prepare()).rejects.toBeInstanceOf(IncompatibleDatabase)
   await inspect(async (current) => {
-    expect(current.verno).toBe(3)
+    expect(current.verno).toBe(4)
     expect(current.tables.map((table) => table.name)).toEqual(['future'])
     expect(await current.table('future').toArray()).toEqual([audit])
   })
@@ -176,5 +178,51 @@ it('menolak dua identitas instalasi tanpa memilih atau menimpa salah satunya', a
   await expect(prepare()).rejects.toBeInstanceOf(IncompatibleDatabase)
   await inspect(async (db) => {
     expect(await db.table('app_meta').toArray()).toEqual(expect.arrayContaining([first, second]))
+  })
+})
+
+async function seedV2(version: number) {
+  const db = new Dexie(databaseName)
+  db.version(2).stores({
+    ...v1,
+    transactions:
+      'id, transaction_date, category_id, party_id, recipient_group_id, [direction+transaction_date], [status+transaction_date]',
+    transaction_items: 'id, transaction_id, asset_type',
+  })
+  try {
+    await db.table('app_meta').add({ ...installation, schema_version: version })
+    await db.table('transactions').add(transaction)
+    await db.table('transaction_items').add(item)
+    await db.table('audit_logs').add(audit)
+  } finally {
+    db.close()
+  }
+}
+
+it('migrasi dari Tahap 3.3 menjaga data tanpa membuat akun atau kredensial', async () => {
+  await seedV2(2)
+  expect(await prepare()).toEqual({ ...installation, schema_version: 3 })
+  await inspect(async (db) => {
+    expect(await db.table('transactions').get(transaction.id)).toEqual(transaction)
+    expect(await db.table('transaction_items').get(item.id)).toEqual(item)
+    expect(await db.table('audit_logs').get(audit.id)).toEqual(audit)
+    expect(await db.table('users').count()).toBe(0)
+    expect(await db.table('local_credentials').count()).toBe(0)
+    expect(db.table('users').schema.idxByName.username_key?.unique).toBe(true)
+    expect(db.table('settings').schema.idxByName.key?.unique).toBe(true)
+  })
+})
+
+it('gagal migrasi v2 membatalkan indeks dan tabel baru tanpa menghapus data', async () => {
+  await seedV2(1)
+  await expect(prepare()).rejects.toThrow()
+  await inspect(async (db) => {
+    expect(db.verno).toBe(2)
+    expect(db.tables.map((table) => table.name)).not.toContain('local_credentials')
+    expect(db.table('users').schema.indexes).toHaveLength(0)
+    expect(db.table('settings').schema.indexes).toHaveLength(0)
+    expect(await db.table('app_meta').toArray()).toEqual([installation])
+    expect(await db.table('transactions').get(transaction.id)).toEqual(transaction)
+    expect(await db.table('audit_logs').get(audit.id)).toEqual(audit)
   })
 })
