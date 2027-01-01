@@ -25,7 +25,7 @@ const transaction = {
 }
 const item = { id: crypto.randomUUID(), transaction_id: transaction.id, amount: 12000 }
 const audit = { id: crypto.randomUUID() }
-const prepare = () => withInstallation('r', async (_db, installation) => installation)
+const prepare = () => withInstallation('open', async (_db, installation) => installation)
 
 afterEach(async () => {
   await Dexie.delete(databaseName)
