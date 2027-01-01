@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import type { LoginForm } from '../../packages/application/loginOffline'
 import { signIn, useSession } from './session'
+import SettingsDialog from './settings/SettingsDialog.vue'
+import { useProfile, labels } from './settings'
+import gear from 'bootstrap-icons/icons/gear.svg'
 import { justRegistered } from './storage'
 import eye from 'bootstrap-icons/icons/eye.svg'
 import hide from 'bootstrap-icons/icons/eye-slash.svg'
@@ -19,6 +22,17 @@ const signedOut = ref(false)
 const visible = ref(false)
 const busy = ref(false)
 let pending: AbortController | undefined
+const settingsOpen = ref(false)
+const { profile, changed, refresh } = useProfile((reason) => {
+  message.value = reason
+  void nextTick(() => title.value?.focus())
+})
+watch(
+  () => session.current,
+  () => {
+    settingsOpen.value = false
+  },
+)
 
 function clearFeedback() {
   justRegistered.value = false
@@ -99,16 +113,45 @@ async function logout() {
   <div class="account">
     <template v-if="session.current">
       <p class="confirmed"><img :src="check" width="18" height="18" alt="" />Sesi aktif</p>
-      <h2 ref="title" tabindex="-1">Selamat datang, {{ session.current.fullName }}</h2>
-      <p class="organization">{{ session.current.organizationName }}</p>
+      <h2 ref="title" tabindex="-1">
+        Selamat datang, {{ profile?.fullName ?? session.current.fullName }}
+      </h2>
+      <p class="organization">
+        {{ profile?.organizationName ?? session.current.organizationName }}
+      </p>
       <p class="role-label">{{ session.current.role }}</p>
+      <details v-if="profile && !profile.canManage" class="access">
+        <summary>Izin saya</summary>
+        <ul v-if="profile.operations.length">
+          <li v-for="key in profile.operations" :key="key">{{ labels[key] }}</li>
+        </ul>
+        <p v-else>Belum ada izin operasional.</p>
+        <p class="hint">Fitur operasional masih dalam pengembangan.</p>
+      </details>
       <p class="hint">
         <span class="d-md-none">Sesi ini berakhir saat aplikasi ditutup atau dimuat ulang. </span
         >Keluar sebelum menyerahkan perangkat kepada petugas lain.
       </p>
-      <button type="button" class="action" @click="logout">
-        Keluar <img :src="exit" width="20" height="20" alt="" />
-      </button>
+      <div class="session-buttons">
+        <button v-if="profile?.canManage" type="button" class="action" @click="settingsOpen = true">
+          <img :src="gear" width="19" height="19" alt="" /> Pengaturan
+        </button>
+        <button
+          type="button"
+          class="action"
+          :class="{ secondary: profile?.canManage }"
+          @click="logout"
+        >
+          Keluar <img :src="exit" width="20" height="20" alt="" />
+        </button>
+      </div>
+      <SettingsDialog
+        v-if="settingsOpen && profile?.canManage"
+        :session="session.current"
+        @close="settingsOpen = false"
+        @changed="changed"
+        @recheck="refresh"
+      />
     </template>
     <form
       v-else
@@ -302,5 +345,40 @@ button:disabled {
   .hint {
     font-size: 0.9rem;
   }
+}
+.session-buttons {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-top: 1.3rem;
+}
+.session-buttons .action {
+  flex: 1 0 auto;
+  width: auto;
+  margin: 0;
+  padding-inline: 1rem;
+}
+.session-buttons .secondary {
+  background: #edf5f1;
+  color: var(--brand);
+  flex-grow: 0;
+}
+.secondary img {
+  filter: none;
+}
+.secondary:enabled:hover {
+  background: #dceee6;
+}
+.access {
+  color: var(--brand);
+  font-size: 0.95rem;
+}
+.access summary {
+  font-weight: 650;
+  padding-block: 0.65rem;
+}
+.access ul {
+  margin: 0;
+  padding-left: 1.2rem;
 }
 </style>

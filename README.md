@@ -54,19 +54,32 @@ Jika data lama terdeteksi tanpa identitas organisasi yang lengkap, aplikasi meng
 
 ### Menguji login dan sesi lokal
 
-Gunakan [pratinjau Offline](https://amilin-off.exposia.web.id/) atau build lokal Tahap 3.5. Akun yang dibuat dengan versi 3.4 tetap dapat digunakan pada profil browser dan alamat yang sama. Di perangkat bersama, jangan menyimpan kata sandi saat browser menawarkannya.
+Gunakan [pratinjau Offline](https://amilin-off.exposia.web.id/) atau build lokal Tahap 3.6. Akun yang dibuat dengan versi 3.4 tetap dapat digunakan pada profil browser dan alamat yang sama. Di perangkat bersama, jangan menyimpan kata sandi saat browser menawarkannya.
 
 1. Tunggu **Siap digunakan tanpa internet**, lalu putuskan jaringan. Bila instalasi masih kosong, daftarkan organisasi dan akun contoh. Pendaftaran tidak langsung membuat sesi.
 2. Di **Masuk ke akun lokal**, coba kata sandi yang salah. Pastikan kolom kata sandi kosong kembali dan identitas petugas belum muncul. Masuk dengan username dan kata sandi yang benar. Kapitalisasi username boleh berbeda. Spasi dan kapitalisasi kata sandi harus persis sama.
 3. Periksa **Sesi aktif**, nama petugas, peran dan organisasi. Buka tab kedua pada alamat yang sama. Tab kedua harus meminta login, sedangkan sesi pertama tetap aktif. Tidak ada batas waktu saat aplikasi dibiarkan terbuka.
 4. Pilih **Keluar** di tab pertama. Masuk ulang dan uji juga muat ulang serta tutup dan buka kembali aplikasi. Setiap kali, pastikan aplikasi meminta login dan pendaftaran tetap terkunci. Keluar dari setiap tab sebelum perangkat berpindah tangan.
-5. Periksa `audit_logs` sesuai Bagian 7.7. Menutup atau memuat ulang halaman mengakhiri sesi tanpa membuat catatan keluar manual. Dashboard dan pengelolaan akun belum tersedia.
+5. Periksa `audit_logs` sesuai Bagian 7.7. Menutup atau memuat ulang halaman mengakhiri sesi tanpa membuat catatan keluar manual. Dashboard menunggu Tahap 3.7.
 
 Jalankan `npm test -- authentication.test` untuk menguji autentikasi lokal. Setelah ketiga build tersedia, jalankan `npm run test:browser -- tests/authentication.spec.ts` untuk menguji form, sesi dan penanganan kegagalan audit.
 
+### Menguji Pengaturan Offline pada Tahap 3.6
+
+Gunakan build lokal dengan profil uji terpisah. Matikan jaringan sesudah muncul **Siap digunakan tanpa internet**. Untuk mencoba beberapa peran, buka dua tab pada profil yang sama dan masuk secara terpisah.
+
+1. Masuk sebagai Superadmin. Buka **Pengaturan → Pengguna → Tambah pengguna**. Buat akun Staf/Panitia Amil, lalu coba username yang sama dengan kapitalisasi berbeda. Pastikan hanya ada satu akun baru.
+2. Masuk sebagai Staf di tab kedua dan buka **Izin saya**. Pastikan hanya dua izin pencatatan yang tampil. Kembali ke tab pertama, pilih **Master izin**, centang **Lihat laporan** untuk Staf, lalu pilih **Simpan izin**. Periksa perubahan di tab kedua. Izin ini baru dapat dipakai untuk melihat laporan pada Tahap 5.
+3. Pilih **Pengguna → Edit** pada akun Staf. Ubah perannya menjadi Admin dan simpan. Tab kedua harus meminta login ulang. Nonaktifkan akun tersebut dan pastikan login ditolak. Aktifkan kembali dan periksa apakah akun bisa masuk dengan kata sandi yang sama. Peran dan status akun sendiri terkunci.
+4. Pilih **Organisasi**, perbarui nama, alamat atau telepon dan pilih **Simpan identitas**. Tutup pengaturan dan periksa nama organisasi di layar sesi. Muat ulang tanpa jaringan, masuk lagi, lalu periksa pengguna, izin dan identitas yang tersimpan.
+
+Lihat Bagian 7.5 dan 8.7 dokumen arsitektur. Pada instalasi lama, izin awal dibaca tanpa penulisan. Setelah **Simpan izin**, tabel `settings` menyimpan matriks dalam satu baris `role_permissions` di samping baris `organization`. Setiap operasi berikutnya harus memanggil `requirePermission` di dalam transaksi yang sama dengan tindakan yang dilindungi.
+
+Jalankan `npm test -- offlinePermissions settings.test` untuk memeriksa aturan izin dan integritas data. Setelah build, jalankan `npm run test:browser -- tests/settings.spec.ts` untuk memeriksa antarmuka dan perubahan antartab.
+
 ### Memeriksa database Offline
 
-Gunakan profil browser uji tersendiri dan build lokal pada port 4174. Di DevTools, buka **Application → IndexedDB → exposia-ziswaf-offline**. Periksa sepuluh tabel. Tahap 3.5 tetap menggunakan skema yang sama dengan 3.4. Saat pertama dibuka, hanya `app_meta` yang berisi data. Pastikan `installation_id` tidak berubah saat dimuat ulang tanpa jaringan dan `schema_version` bernilai 3. Landing dan Online tidak membuat database ini.
+Gunakan profil browser uji tersendiri dan build lokal pada port 4174. Di DevTools, buka **Application → IndexedDB → exposia-ziswaf-offline**. Periksa sepuluh tabel. Tahap 3.5 dan 3.6 tetap menggunakan skema yang sama dengan 3.4. Saat pertama dibuka, hanya `app_meta` yang berisi data. Pastikan `installation_id` tidak berubah saat dimuat ulang tanpa jaringan dan `schema_version` bernilai 3. Landing dan Online tidak membuat database ini.
 
 Jika migrasi menunggu, tutup tab ZISWAF lain. Jika database tidak dapat dibuka, periksa izin penyimpanan dan ruang kosong, lalu muat ulang. Jangan menghapus data situs. Penolakan izin penyimpanan persisten tidak memblokir IndexedDB. Data dapat hilang jika browser membebaskan ruang, data situs dihapus, atau perangkat rusak.
 
@@ -96,8 +109,8 @@ npm run test:browser
 - `packages/shared-ui/` memuat kerangka Vue, Bootstrap, dan fungsi pemasangan router serta Pinia. Setiap pemanggilan membuat instans baru.
 - `packages/domain/` menyimpan tipe serta daftar nilai yang disetujui. Modul ini independen dari browser dan penyimpanan.
 - `packages/validation/` menggunakan Zod untuk memeriksa nilai yang masuk. Uji unit berada di sebelah skema.
-- `packages/application/` memvalidasi registrasi dan login, menyiapkan data awal, dan mengatur urutan verifikasi akun.
+- `packages/application/` memvalidasi registrasi dan login, menyiapkan data awal, serta memeriksa akun dan perubahan akses.
 - `adapters/offline/auth/` menjalankan derivasi dan pemeriksaan kata sandi dengan Web Crypto.
-- `adapters/offline/database/` mengelola Dexie, migrasi, registrasi atomik, pembacaan akun, audit dan permintaan penyimpanan persisten. Komponen Vue membaca status melalui modul aplikasi.
+- `adapters/offline/database/` mengelola Dexie, migrasi, registrasi atomik, pembacaan akun, pemeriksaan izin, pengaturan, audit dan permintaan penyimpanan persisten. Komponen Vue membaca status melalui modul aplikasi.
 - `apps/offline/session.ts` menyimpan identitas sesi di memori Pinia untuk tab aktif.
 - `tests/` berisi pemeriksaan lintas aplikasi pada hasil build, termasuk IndexedDB di Chromium.

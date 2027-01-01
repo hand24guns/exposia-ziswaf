@@ -1,8 +1,10 @@
 # EXPOSIA ZISWAF
 ## Product Requirements & Technical Architecture
-**Dokumen dasar pengembangan | Versi 1.12.1 | 1 Januari 2027**
+**Dokumen dasar pengembangan | Versi 1.13 | 1 Januari 2027**
 
-**Tahap 3.5 sudah masuk ke `main` dan tayang di [pratinjau Offline](https://amilin-off.exposia.web.id/).** Semua akun lokal yang aktif dapat masuk dan keluar. Akun dari versi 3.4 tetap dapat digunakan di instalasi yang sama. Sesi per tab berakhir ketika pengguna keluar, memuat ulang halaman atau menutup aplikasi. Hasil pengujian dan deployment tercatat di Bagian 13. Uji di HP fisik masih terbuka. Tahap 3.6 menunggu persetujuan.
+**Tahap 3.6 selesai diuji secara lokal.** Superadmin dapat membuka **Pengaturan** untuk mengelola pengguna, izin per peran dan identitas organisasi. Admin dan Staf/Panitia Amil dapat melihat **Izin saya**. Pembagian izin Offline ada di Bagian 7.5 dan hasil pengujian di Bagian 13.
+
+[Pratinjau Offline](https://amilin-off.exposia.web.id/) masih menjalankan Tahap 3.5. Tahap 3.6 belum digabungkan ke `main` atau diterbitkan ke Cloudflare. Pengujian pada HP fisik masih terbuka. Tahap 3.7 menunggu persetujuan.
 
 ---
 
@@ -157,7 +159,8 @@ Service Worker hanya mengontrol origin Offline dengan cakupan `/`. Simpan halama
 7. Mulai Tahap 3.4, pilih **Daftar** pada instalasi kosong saat aplikasi siap. Isi identitas organisasi dan akun Superadmin sesuai Bagian 7.6. Pilih **Daftar sekarang**. Setelah **Pendaftaran berhasil**, aplikasi kembali ke halaman awal tanpa membuat sesi.
 8. Saat aplikasi dibuka kembali, instalasi yang sudah terdaftar menampilkan **Akun lokal sudah terdaftar**. Membuka `/daftar` secara langsung mengembalikan pengguna ke halaman awal. Pada versi 3.4 alur berhenti di sini.
 9. Mulai Tahap 3.5, setelah aplikasi siap, halaman awal instalasi terdaftar menampilkan **Masuk ke akun lokal**. Isi username dan kata sandi akun setempat, lalu pilih **Masuk**. Saat berhasil, periksa nama petugas, peran dan organisasi di layar **Sesi aktif**. Kerangka dashboard menunggu Tahap 3.7.
-10. Pilih **Keluar** sebelum berganti petugas. Ulangi di setiap tab yang masih aktif. Setelah keluar, menutup atau memuat ulang aplikasi, pengguna harus masuk lagi. Lihat Bagian 7.7.
+10. Mulai Tahap 3.6, Superadmin memilih **Pengaturan** untuk menambah petugas, mengubah peran dan status akun, mengatur izin per peran atau memperbarui identitas organisasi. Admin dan Staf/Panitia Amil memilih **Izin saya** untuk memeriksa izin sendiri. Fitur transaksi, laporan dan cadangan mengikuti tahap masing-masing.
+11. Pilih **Keluar** sebelum berganti petugas. Ulangi di setiap tab yang masih aktif. Setelah keluar, menutup atau memuat ulang aplikasi, pengguna harus masuk lagi. Lihat Bagian 7.7.
 
 Catatan:
 - Jika pengguna kembali membuka landing page, tombol Offline tetap mengarah ke PWA yang sama.
@@ -349,11 +352,32 @@ Pemilik menetapkan tiga nama peran yang sama untuk Offline dan Online pada 31 De
 - Admin
 - Staf/Panitia Amil
 
-Staf/Panitia Amil merupakan satu peran. Tahap 1 hanya memvalidasi nama peran. Pada 1 Januari 2027 pemilik mengizinkan seluruh akun Offline yang aktif untuk masuk dan keluar di Tahap 3.5. Keputusan ini hanya mencakup autentikasi. Pemilik menjadwalkan master izin operasional Offline pada Tahap 3.6. Konfirmasikan pembagian tindakan dan pengelolaan izin sebelum membuat kontraknya. Jangan menyimpulkan hak akses, urutan kewenangan, atau akses lintas organisasi dari nama peran. Otorisasi Online tetap mengikuti Bagian 7.3.
+Staf/Panitia Amil merupakan satu peran. Semua akun Offline yang aktif dapat masuk dan keluar sejak Tahap 3.5. Pada 1 Januari 2027 pemilik menyetujui pembagian awal berikut untuk Tahap 3.6. Ketentuan ini hanya berlaku pada instalasi Offline setempat. Keputusan otorisasi Online mengikuti Bagian 7.3 dan 15.
+
+| Tindakan | Superadmin | Admin | Staf/Panitia Amil | Tahap fitur |
+|---|---|---|---|---|
+| Mencatat penerimaan | Ya | Ya | Ya | 4 |
+| Mencatat penyaluran | Ya | Ya | Ya | 4 |
+| Membatalkan transaksi dengan alasan | Ya | Ya | Tidak | 4 |
+| Melihat laporan | Ya | Ya | Tidak | 5 |
+| Mengekspor data | Ya | Ya | Tidak | 6 |
+| Mengelola pengguna, peran akun dan status aktif | Ya | Tidak | Tidak | 3.6 |
+| Mengubah identitas organisasi | Ya | Tidak | Tidak | 3.6 |
+| Mengatur master izin | Ya | Tidak | Tidak | 3.6 |
+| Memulihkan cadangan (restore) | Ya | Tidak | Tidak | 6 |
+| Menggabungkan data (merge) | Ya | Tidak | Tidak | 6 |
+
+**Pengaturan per peran.** Hanya Superadmin dapat mengubah lima baris pertama untuk Admin dan Staf/Panitia Amil. Setiap perubahan berlaku untuk semua akun dengan peran yang dipilih di instalasi itu. Tidak ada pengecualian per pengguna. Izin Superadmin terkunci. Hak pengelolaan, restore dan merge tidak dapat diberikan kepada peran lain. Menonaktifkan semua izin operasional suatu peran tidak mencabut hak login akun aktif.
+
+**Pengguna lokal.** Superadmin dapat menambah akun aktif dengan salah satu dari tiga peran, memperbarui nama, mengganti peran serta menonaktifkan atau mengaktifkan kembali akun. Formulir baru memilih Staf/Panitia Amil sebagai nilai awal. Gunakan aturan username dan kata sandi Bagian 7.6. Akun nonaktif mempertahankan riwayat, kredensial dan username. Jangan hapus akun atau membuka ulang pendaftaran. Pada 3.6, username tetap setelah dibuat dan tidak tersedia penggantian kata sandi. Sebagai pengaman, Superadmin dapat mengganti nama sendiri tetapi tidak dapat menurunkan peran atau menonaktifkan akun sendiri. Operasi terhadap Superadmin lain harus tetap menyisakan pelaku yang aktif.
+
+**Identitas organisasi.** Nama masjid atau lembaga dan alamat tetap wajib. Telepon atau WhatsApp tetap opsional. Pertahankan UUID, pembuat, dan waktu pendaftaran ketika menyimpan perubahan. Laporan dan bukti cetak menggunakan identitas tersebut pada Tahap 5.
+
+**Pemeriksaan hak akses.** Gunakan `requirePermission` di dalam transaksi yang menjalankan tindakan. Periksa ulang sesi tab, instalasi, organisasi, akun aktif, kredensial lokal, peran dan revisi akses. Baca izin terbaru untuk tindakan yang diminta. Tolak tindakan yang tidak terdaftar atau matriks yang tidak valid. Saat mengembangkan Tahap 4–6, hubungkan masing-masing tindakan ke pemeriksaan ini. Izin yang disimpan tidak menjalankan fitur yang belum dibuat.
 
 **Rencana reset Offline.** Pada 1 Januari 2027 pemilik menetapkan bahwa hanya **Superadmin** yang boleh menjalankan reset di aplikasi Offline. Admin dan Staf/Panitia Amil tidak boleh menjalankannya, termasuk melalui pengaturan master izin. Saat fitur dibuat, periksa peran ketika menjalankan tindakan dan sembunyikan menu dari peran lain. Batas ini berlaku di dalam aplikasi. Penghapusan data situs melalui pengaturan browser berada di luar kendali aplikasi.
 
-Fitur ini belum tersedia pada Tahap 3.5. Jadwal dan cakupan reset masih terbuka. Hak menjalankan reset tidak memberi izin menghapus transaksi, rincian atau jejak audit. Kebijakan retensi di Bagian 7.4 dan aturan satu kali pendaftaran di Bagian 7.6 tetap berlaku sampai ada keputusan lebih lanjut.
+Fitur ini belum tersedia pada Tahap 3.6. Jadwal dan cakupan reset masih terbuka. Hak menjalankan reset tidak memberi izin menghapus transaksi, rincian atau jejak audit. Kebijakan retensi di Bagian 7.4 dan aturan satu kali pendaftaran di Bagian 7.6 tetap berlaku sampai ada keputusan lebih lanjut.
 
 ### 7.6 Registrasi pertama Offline
 
@@ -386,6 +410,8 @@ Pada 1 Januari 2027 pemilik menetapkan satu organisasi dan satu kali pendaftaran
 - **Keluar.** Kosongkan sesi tab terlebih dahulu. Jika penyimpanan audit gagal, beri peringatan dan tetap tampilkan formulir masuk. Muat ulang atau tutup halaman mengakhiri sesi tanpa mencatat tindakan keluar manual.
 
 Pada perangkat bersama, keluar dari seluruh tab yang digunakan sebelum perangkat berpindah tangan. Jangan menyimpan kata sandi di browser bersama. Login ini hanya membatasi akses melalui aplikasi. Pengaturan pengguna dan izin mengikuti Bagian 7.5. Reset tetap di luar cakupan.
+
+**Perubahan akses sejak Tahap 3.6.** Objek sesi hanya berlaku di tab yang berhasil login. Perubahan peran atau status akun membatalkan sesi lama pengguna itu, termasuk bila aksesnya dikembalikan kemudian. Pengguna harus login lagi. Perubahan izin dalam peran yang sama berlaku tanpa login ulang. Tab lain menerima pemberitahuan lokal tanpa identitas atau rincian izin melalui `BroadcastChannel` bila tersedia. Aplikasi memeriksa kembali profil saat tab mendapat fokus atau terlihat. Pemeriksaan saat menjalankan tindakan tetap wajib meskipun pemberitahuan tidak diterima.
 
 ## 8. Model Data Konseptual
 
@@ -473,6 +499,15 @@ Dexie versi 3 memakai nomor native IndexedDB 30. Migrasi menambahkan indeks unik
 1. Saat membuka aplikasi, periksa metadata, organisasi, akun pembuat dan keberadaan kredensial. Jika sudah terdaftar, jangan buka pendaftaran lagi, termasuk jika akun dinonaktifkan. Bila ada data lama tanpa organisasi atau referensi akun pertama tidak lengkap, kunci pendaftaran. Jangan menimpa data atau melakukan reset.
 2. Setelah isian valid dan derivasi selesai, periksa lagi UUID dan status instalasi dalam satu transaksi tulis Dexie. Hanya instalasi kosong dengan UUID yang sama boleh dilanjutkan. Pembukaan dua tab tidak boleh menghasilkan dua pendaftaran.
 3. Tambahkan satu organisasi di `settings` dengan `key` bernilai `organization`, satu Superadmin aktif di `users`, satu baris `local_credentials` dan satu peristiwa `installation.registered` di `audit_logs`. Audit memuat UUID peristiwa, pelaku dan organisasi serta waktu. Jika salah satu penulisan gagal, batalkan semuanya.
+
+### 8.7 Pengaturan Offline pada Tahap 3.6
+
+Dexie tetap pada versi 3 dengan sepuluh tabel. Kunci, indeks dan tabel tidak berubah. Data lama dapat dibaca tanpa membuat ulang organisasi atau kredensial.
+
+- **Pengguna.** Gunakan indeks unik `users.username_key` termasuk untuk akun nonaktif. Derivasi kata sandi berlangsung di luar transaksi. Periksa lagi pelaku ketika menyimpan pengguna, kredensial terpisah dan audit secara atomik.
+- **Izin.** Sebelum penyimpanan pertama, gunakan matriks awal Bagian 7.5 tanpa menulis ke database. Simpan satu baris `settings` dengan `key` bernilai `role_permissions`, UUID, matriks lengkap dua peran × lima nilai boolean, revisi dan waktu pembaruan. Tolak baris rusak, kolom yang tidak dikenal atau izin yang kurang.
+- **Benturan perubahan.** Gunakan UUID peristiwa audit sebagai `revision` untuk perubahan akun, identitas dan matriks. Rekaman awal tanpa revisi diterima. Tolak penyimpanan dari formulir yang versinya tertinggal dan tawarkan **Muat data terbaru**. Perubahan peran atau status juga memperbarui `users.access_revision`. Cocokkan nilai tersebut dengan revisi saat login.
+- **Audit.** Simpan `user.created`, `user.updated`, `organization.updated` atau `permissions.updated` dalam transaksi yang sama dengan perubahan. Rekam UUID pelaku, organisasi, objek sasaran dan waktu. Catat perubahan peran, status atau matriks sebelum dan sesudah, serta penanda perubahan nama atau daftar kolom organisasi yang berubah. Jangan sertakan kredensial, isian pribadi atau data sesi. Jika audit gagal, batalkan seluruh perubahan.
 
 ## 9. Export dan Import JSON
 
@@ -693,10 +728,10 @@ Perbandingan build lokal pada 13 ukuran layar di Chromium menunjukkan empat perm
 | 3.3 | Skema Dexie, IndexedDB dan migrasi | Masuk ke `main` dan tayang di Cloudflare. Uji migrasi lulus. Penyimpanan lokal siap pada pemeriksaan HTTPS. |
 | 3.4 | Registrasi awal dan identitas organisasi | Masuk ke `main` dan tayang di Cloudflare. Formulir dan validasi diperiksa lewat HTTPS. Uji di HP fisik masih terbuka. |
 | 3.5 | Login, logout dan sesi lokal | Masuk ke `main` dan tayang di Cloudflare. Uji lokal tanpa jaringan dengan akun 3.4 lulus. Uji di HP fisik masih terbuka. |
-| 3.6 | Pengguna lokal, peran, master izin operasional dan pengaturan | Menunggu persetujuan untuk mulai dan keputusan pembagian izin. |
+| 3.6 | Pengguna lokal, peran, master izin operasional dan pengaturan | Selesai diuji lokal. Pembagian izin disetujui. Penggabungan dan deployment belum dilakukan. |
 | 3.7 | Kerangka dashboard dan pengujian menyeluruh tanpa jaringan | Menunggu persetujuan |
 
-Kebijakan retensi Offline ada di Bagian 7.4, peran di Bagian 7.5, registrasi awal di Bagian 7.6 dan sesi di Bagian 7.7. Konfirmasikan pembagian izin operasional pada Tahap 3.6 sesuai butir 5 Bagian 15.
+Kebijakan retensi Offline ada di Bagian 7.4, peran di Bagian 7.5, registrasi awal di Bagian 7.6 dan sesi di Bagian 7.7. Pengaturan dan audit Tahap 3.6 mengikuti Bagian 8.7.
 
 **Hasil uji Tahap 3.1–3.2 pada 1 Januari 2027**
 
@@ -776,6 +811,19 @@ Cloudflare menampilkan **Ready** dengan 100% trafik pada masing-masing versi. Wo
 
 **Batas tahap.** Pengujian login dengan akun contoh, logout dan pembukaan ulang tanpa jaringan dilakukan pada build lokal. Pemeriksaan HTTPS menggunakan instalasi kosong tanpa mendaftarkan akun. Uji pemasangan, akses dari ikon, kinerja login dan pembukaan ulang tanpa jaringan pada HP fisik masih terbuka. Gunakan profil uji dan data contoh. Master izin, pengelolaan pengguna, dashboard, reset dan transaksi belum tersedia.
 
+**Hasil Tahap 3.6 pada 1 Januari 2027**
+
+Pemilik menyetujui Tahap 3.6 dan kebijakan izin Offline pada Bagian 7.5. Cabang lokal `phase-3-6-offline-settings` berawal dari isi `main` pada [commit 7d87779](https://github.com/hand24guns/exposia-ziswaf/commit/7d87779798521b73e92e9e13909f477836aa3d67). Seluruh 73 berkas awal cocok dengan arsip GitHub.
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Akun dan hak akses | Pembuatan akun, perubahan nama, peran, penonaktifan, aktivasi kembali dan login teruji tanpa jaringan. Admin dan Staf hanya melihat izin sendiri. Memiliki seluruh izin operasional tetap tidak memberikan akses pengelolaan. |
+| Data dan dua tab | Perubahan izin terlihat di tab lain. Perubahan peran atau status mengakhiri sesi lama dan menutup pengaturan yang terbuka. Benturan username dan formulir versi lama ditolak. Dua Superadmin yang mencoba saling menonaktifkan tetap menyisakan satu Superadmin aktif. Kegagalan audit membatalkan penulisan pengguna, kredensial, organisasi atau izin. |
+| Pembaruan PWA | Setelah pendaftaran dan login contoh pada 3.5, pembaruan Service Worker ke 3.6 mempertahankan identitas instalasi, organisasi, akun dan kredensial awal. Setelah server dimatikan dan browser dijalankan lagi tanpa jaringan, akun lama dapat masuk, membuat akun Staf dan memberinya izin melihat laporan. Setelah browser ditutup dan dibuka kembali, akun baru dapat masuk dan izin tetap tersimpan. |
+| Kualitas | `npm run check` lulus untuk format, lint, pemeriksaan tipe, 110 uji unit dan tiga build. Sebanyak 99 uji Playwright lulus di Chromium 158 pada desktop, tablet dan HP emulasi. Tampilan juga diperiksa pada lebar 320 piksel. Aset build landing dan Online sama dengan versi awal. |
+
+**Batas tahap.** Pengujian memakai build lokal dan data contoh. Pengujian HP fisik, penggabungan ke `main` dan deployment 3.6 belum dilakukan. Dashboard, transaksi, laporan, ekspor, restore, merge dan reset belum tersedia. Tahap 3.7 menunggu persetujuan.
+
 ### Tahap 4: Domain dan transaksi
 - Master kategori.
 - Master parties.
@@ -843,14 +891,14 @@ AI Agent wajib mengikuti aturan berikut:
 
 ## 15. Keputusan yang Masih Harus Ditetapkan
 
-Pada Tahap 1 pemilik menyelesaikan butir 4 (nominal uang, Bagian 6.1) dan menetapkan nama peran pada butir 5 (Bagian 7.5). Pada Tahap 3.3 pemilik menyelesaikan butir 9 untuk Offline (Bagian 7.4). Pada Tahap 3.4 pemilik menetapkan identitas organisasi dan akun pertama untuk Offline (butir 8, Bagian 7.6). Pada Tahap 3.5 pemilik menetapkan izin masuk dan keluar serta kebijakan sesi Offline (butir 5, Bagian 7.5 dan 7.7). Delapan butir di bawah masih memerlukan keputusan penuh atau sebagian, termasuk cakupan Online untuk butir 8 dan 9. Nomor awal dipertahankan untuk pelacakan. Jika pekerjaan yang bergantung pada suatu jawaban dimajukan, minta konfirmasi sebelum mengimplementasikannya.
+Pada Tahap 1 pemilik menyelesaikan butir 4 (nominal uang, Bagian 6.1) dan menetapkan nama peran pada butir 5 (Bagian 7.5). Pada Tahap 3.3 pemilik menyelesaikan butir 9 untuk Offline (Bagian 7.4). Pada Tahap 3.4 pemilik menetapkan identitas organisasi dan akun pertama untuk Offline (butir 8, Bagian 7.6). Pada Tahap 3.5 pemilik menetapkan izin masuk dan keluar serta kebijakan sesi Offline (butir 5, Bagian 7.5 dan 7.7). Tahap 3.6 menetapkan izin per peran untuk Offline (butir 5, Bagian 7.5). Delapan butir di bawah masih memerlukan keputusan penuh atau sebagian, termasuk cakupan Online untuk butir 8 dan 9. Nomor awal dipertahankan untuk pelacakan. Jika pekerjaan yang bergantung pada suatu jawaban dimajukan, minta konfirmasi sebelum mengimplementasikannya.
 
 | No. | Pertanyaan untuk pemilik | Bagian yang bergantung pada jawaban | Waktu konfirmasi |
 |---|---|---|---|
 | 1 | Siapa yang menetapkan besaran zakat fitrah, apa sumbernya dan untuk periode mana berlaku? | Acuan nominal dan validasi zakat fitrah | Tahap 4, sebelum menerapkan perhitungan atau validasi besaran. |
 | 2 | Untuk zakat fitrah uang, apakah nominalnya tetap, dipilih dari ketentuan lembaga atau diisi bebas? | Cara input dan validasi nominal per transaksi | Tahap 4, sebelum membuat formulir penerimaan. |
 | 3 | Kategori mustahik apa yang dipakai dan data apa yang wajib diperiksa untuk penerima individu atau kelompok? | Kategori penerima dan validasi penyaluran | Tahap 4, sebelum menetapkan skema penerima dan aturan penyaluran. |
-| 5 | Bagaimana master izin mengatur pencatatan penerimaan dan penyaluran, pembatalan, laporan, pengelolaan pengguna, ekspor, restore dan merge untuk setiap peran? | Semua akun aktif Offline boleh masuk dan keluar. Reset Offline hanya untuk Superadmin. Pembagian tindakan operasional dan pengelolaan izin masih terbuka. | Sebelum membuat kontrak izin Offline pada Tahap 3.6 dan sebelum otorisasi Online pada Tahap 7. |
+| 5 | Apakah pembagian dan pengelolaan izin per peran Offline juga berlaku untuk tiap organisasi Online? | Izin Offline sudah ditetapkan di Bagian 7.5. Otorisasi Online harus dilakukan di server sesuai Bagian 7.3. | Sebelum menerapkan otorisasi Online pada Tahap 7. |
 | 6 | Apakah Online memiliki paket berlangganan, batas jumlah pengguna atau kuota data per organisasi? | Registrasi, pembatasan penggunaan dan informasi paket | Tahap 7 sebelum menerapkan batas layanan. Landing page Tahap 2 tidak menampilkan paket atau kuota. |
 | 7 | Berapa batas ukuran file impor dan bagaimana kebijakan enkripsi cadangan? | Format cadangan, validasi impor dan pemulihan | Tahap 6, sebelum menetapkan format akhir dan pemeriksaan file. |
 | 8 | Apakah ketentuan identitas organisasi Offline juga dipakai untuk registrasi Online? | Identitas dan penggunaan untuk cetak Offline telah disepakati di Bagian 7.6. | Sebelum registrasi Online pada Tahap 7. |
