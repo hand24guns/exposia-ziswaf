@@ -21,6 +21,7 @@
   },
   "include": [
     "*.ts",
+    "adapters/**/*.ts",
     "apps/**/*.ts",
     "apps/**/*.vue",
     "packages/**/*.ts",

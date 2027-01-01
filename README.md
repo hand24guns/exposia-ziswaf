@@ -39,7 +39,15 @@ Gunakan `npm run build:offline` lalu `npm run preview:offline`. Buka [edisi Offl
 3. Aktifkan mode pesawat dan matikan Wi-Fi. Buka lagi dari ikon, pastikan halaman tampil, lalu pilih **Muat ulang**.
 4. Jika persiapan gagal, hubungkan perangkat ke internet, periksa ruang penyimpanan, lalu pilih **Coba lagi**.
 
-Hanya `apps/offline` yang menghasilkan manifest dan Service Worker. Vite menyusun daftar aset lokal saat build. Workbox menyimpan aset per revisi dalam cache `amilin-offline-shell` dan memperbaruinya saat versi baru terpasang. Peringatan kesiapan berasal dari pemeriksaan isi cache oleh Service Worker yang mengontrol halaman. Pada 3.1–3.2 belum ada akun, penyimpanan operasional atau transaksi.
+Hanya `apps/offline` yang menghasilkan manifest dan Service Worker. Vite menyusun daftar aset lokal saat build. Workbox menyimpan aset per revisi dalam cache `amilin-offline-shell` dan memperbaruinya saat versi baru terpasang. Pada Tahap 3.3 status siap memerlukan cache lengkap dan database lokal yang valid. Pratinjau HTTPS Tahap 3.1–3.2 hanya memeriksa cache. Registrasi dan pencatatan belum tersedia pada kedua versi.
+
+### Memeriksa database Offline
+
+Gunakan profil browser uji tersendiri dan build lokal pada port 4174. Di DevTools, buka **Application → IndexedDB → exposia-ziswaf-offline**. Periksa sembilan tabel. Saat pertama dibuka, hanya `app_meta` yang berisi data. Pastikan `installation_id` tidak berubah saat dimuat ulang tanpa jaringan dan `schema_version` bernilai 2. Landing dan Online tidak membuat database ini.
+
+Jika migrasi menunggu, tutup tab ZISWAF lain. Jika database tidak dapat dibuka, periksa izin penyimpanan dan ruang kosong, lalu muat ulang. Jangan menghapus data situs. Penolakan izin penyimpanan persisten tidak memblokir IndexedDB. Data dapat hilang jika browser membebaskan ruang, data situs dihapus, atau perangkat rusak.
+
+Jalankan `npm test -- adapters/offline/database` untuk menguji pembuatan database, migrasi dan pembatalan perubahan saat terjadi kesalahan. Versi 1 hanya digunakan sebagai dasar migrasi internal. Untuk perubahan skema, tambahkan versi baru, perbarui pemeriksaan versi native dan uji data lama serta instalasi baru sesuai Bagian 8.5 dokumen arsitektur.
 
 Untuk Cloudflare, unggah **isi** direktori hasil build sesuai Worker. Pastikan halaman utama, `/sw.js`, `/manifest.webmanifest` dan ikon dilayani dari akar domain Offline. Jangan mengalihkan permintaan aset yang hilang ke halaman HTML. Pertahankan akses langsung ke `/login` pada landing. Uji kembali akses dari ikon setelah pembaruan.
 
@@ -52,7 +60,7 @@ npm run test:browser
 ```
 
 - `npm run check` menjalankan pemeriksaan format, lint, tipe, unit test, dan ketiga build secara berurutan. Gunakan `npm run format` untuk merapikan kode.
-- `npm test` menjalankan pengujian konfigurasi tujuan navigasi, domain, dan validasi di Node tanpa browser.
+- `npm test` menjalankan pengujian konfigurasi tujuan navigasi, domain, validasi dan adapter Offline di Node. Uji database memakai `fake-indexeddb` secara terisolasi.
 - `npm run test:browser` menguji hasil build. Kosongkan port 4173 sampai 4175. Playwright menjalankan server pratinjau serta Chromium untuk desktop, tablet, dan HP emulasi. Instal Chromium cukup sekali untuk versi Playwright yang dipakai. Jika tersedia Chromium lokal yang kompatibel, tetapkan `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` ke lokasi executable sebagai pengganti langkah instalasi browser.
 
 ## Batas kode
@@ -61,4 +69,5 @@ npm run test:browser
 - `packages/shared-ui/` memuat kerangka Vue, Bootstrap, dan fungsi pemasangan router serta Pinia. Setiap pemanggilan membuat instans baru.
 - `packages/domain/` menyimpan tipe serta daftar nilai yang disetujui. Modul ini independen dari browser dan penyimpanan.
 - `packages/validation/` menggunakan Zod untuk memeriksa nilai yang masuk. Uji unit berada di sebelah skema.
-- `tests/` berisi pemeriksaan lintas aplikasi pada hasil build.
+- `adapters/offline/database/` mengelola Dexie, migrasi dan permintaan penyimpanan persisten. Komponen Vue membaca status melalui modul aplikasi.
+- `tests/` berisi pemeriksaan lintas aplikasi pada hasil build, termasuk IndexedDB di Chromium.
