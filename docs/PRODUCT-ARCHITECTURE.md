@@ -1,8 +1,8 @@
 # EXPOSIA ZISWAF
 ## Product Requirements & Technical Architecture
-**Dokumen dasar pengembangan | Versi 1.9.1 | 1 Januari 2027**
+**Dokumen dasar pengembangan | Versi 1.10.0 | 1 Januari 2027**
 
-**Tahap 2 ditutup. Tahap 3.1 dan 3.2 sudah tayang untuk uji HP.** Pemasangan dan akses tanpa jaringan menunggu verifikasi di perangkat fisik. Tahap 3.3 dan seterusnya belum dimulai dan memerlukan persetujuan pemilik.
+**Tahap 3.3 selesai dikembangkan dan diuji di cabang kerja.** Pratinjau di Cloudflare masih pada Tahap 3.1–3.2. Uji pemasangan dan akses tanpa jaringan di HP fisik masih terbuka. Tahap 3.4 belum dimulai.
 
 ---
 
@@ -149,7 +149,7 @@ Service Worker hanya mengontrol origin Offline dengan cakupan `/`. Simpan halama
 3. Di produksi, pengguna diarahkan ke `https://amilin-off.exposia.web.id/`.
 4. Dengan koneksi internet, pengguna memasang aplikasi melalui dialog browser atau mengikuti petunjuk sesuai perangkat.
 5. Buka dari ikon aplikasi saat masih terhubung. Tunggu sampai muncul **Siap digunakan tanpa internet**. Pengguna dapat menutup aplikasi, memutus jaringan dan membukanya kembali melalui ikon.
-6. Sampai Tahap 3.2, layar yang terbuka adalah pratinjau Offline. Uji dianggap berhasil di perangkat jika halaman dan petunjuknya tetap terbuka dalam mode pesawat, termasuk saat Wi-Fi dimatikan.
+6. Sampai Tahap 3.3, layar yang terbuka adalah pratinjau Offline. Pastikan halaman dan status siap tetap muncul dalam mode pesawat dengan Wi-Fi dimatikan. Pada versi 3.3, aplikasi juga memeriksa database lokal sebelum menyatakan siap.
 7. Pada tahap lanjutan, pengguna menyiapkan akun lokal, masuk dan mengakses dashboard. Data operasional disimpan di IndexedDB. Kebijakan akun pertama, kolom pendaftaran dan izin pengguna belum ditetapkan.
 
 Catatan:
@@ -325,6 +325,15 @@ Ketentuan wajib:
 - Autentikasi lokal adalah kontrol akses aplikasi, bukan batas keamanan yang tahan terhadap pengguna dengan akses penuh ke perangkat/browser.
 - Terapkan kebijakan logout/lock yang sesuai kebutuhan operasional.
 
+#### Retensi data Offline
+
+Pada 1 Januari 2027 pemilik menetapkan kebijakan untuk seluruh data Offline sesuai butir 9 di Bagian 15.
+
+- Simpan semua data tanpa batas waktu. Aplikasi tidak menghapus data secara otomatis dan tidak menyediakan fitur reset pada Tahap 3.3.
+- Jika pengguna atau data master tidak lagi digunakan, nonaktifkan sambil mempertahankan riwayatnya.
+- Batalkan transaksi hanya dengan status `void` dan alasan. Pertahankan transaksi, seluruh rincian dan jejak audit. Aturan ini berlaku saat fitur operasional masing-masing dibuat.
+- Kebijakan ini mengatur tindakan aplikasi. Data lokal masih dapat hilang jika pengguna menghapus data situs, perangkat rusak, atau browser membebaskan ruang penyimpanan. Izin penyimpanan persisten tidak menggantikan cadangan JSON yang direncanakan pada Tahap 6.
+
 ### 7.5 Peran dan master izin
 
 Pemilik menetapkan tiga nama peran yang sama untuk Offline dan Online pada 31 Desember 2026.
@@ -403,6 +412,15 @@ Contoh:
 ### 8.4 Perbedaan Offline dan Online
 
 Offline dapat menggunakan skema lokal yang setara secara konseptual, tetapi tidak perlu menyimpan field tenant sebagai otoritas keamanan. Online harus menambahkan tenant scoping dan constraint yang sesuai.
+
+### 8.5 Database Offline pada Tahap 3.3
+
+Gunakan Dexie 4.4.7 di `adapters/offline/database/` untuk membuka IndexedDB `exposia-ziswaf-offline` pada origin Offline. Saat pertama dibuka, aplikasi hanya menulis satu baris `app_meta` berisi UUID `installation_id` sebagai kunci dan `schema_version`. UUID tetap sama saat aplikasi dibuka kembali dari profil dan origin yang sama selama data situs masih ada. Delapan tabel lain di Bagian 8 memakai kunci `id` tanpa penomoran otomatis. Tidak ada akun, identitas organisasi, transaksi contoh atau kredensial bawaan.
+
+- **Versi 1** adalah skema dasar internal untuk menguji migrasi. Tahap 3.2 belum membuat database. Instalasi baru langsung menggunakan versi terbaru.
+- **Versi 2** menambahkan indeks tanggal, kategori, pihak, kelompok penerima, pasangan arah dan tanggal, serta pasangan status dan tanggal pada `transactions`. Tabel `transaction_items` memiliki indeks `transaction_id` dan `asset_type`. Migrasi dari versi 1 memvalidasi identitas instalasi dan memperbarui versi metadata dalam transaksi yang sama dengan perubahan indeks.
+- **Pembaruan berikutnya** harus menambahkan versi Dexie, mempertahankan jalur migrasi terdahulu dan memperbarui pemeriksaan versi yang diizinkan. Uji instalasi baru, migrasi dengan data lama dan kegagalan di tengah migrasi. Nomor native IndexedDB yang terlihat pada build ini adalah 20 untuk Dexie versi 2. Versi format cadangan JSON akan ditetapkan tersendiri.
+- **Pemulihan** dilakukan tanpa reset. Jika pembaruan tertahan, tutup tab ZISWAF lain. Jika izin diblokir, periksa izin penyimpanan serta ruang kosong dan muat ulang. Jika database lebih baru, gunakan versi aplikasi yang sesuai. Aplikasi tidak membuat identitas pengganti saat metadata database yang ada hilang atau tidak valid.
 
 ## 9. Export dan Import JSON
 
@@ -620,13 +638,13 @@ Perbandingan build lokal pada 13 ukuran layar di Chromium menunjukkan empat perm
 |---|---|---|
 | 3.1 | Manifest, ikon, halaman pemasangan dan panduan perangkat | Tayang di Cloudflare. Uji pemasangan pada HP fisik masih terbuka. |
 | 3.2 | Service Worker, cache aplikasi, uji tanpa jaringan dan deployment untuk uji HP | Tayang di Cloudflare. Uji tanpa jaringan di Chromium lulus. Uji di HP fisik masih terbuka. |
-| 3.3 | Skema Dexie, IndexedDB dan migrasi | Menunggu persetujuan |
+| 3.3 | Skema Dexie, IndexedDB dan migrasi | Implementasi dan uji lokal selesai di cabang kerja. Belum ditayangkan. |
 | 3.4 | Registrasi awal dan identitas organisasi | Menunggu persetujuan |
 | 3.5 | Login, logout dan sesi lokal | Menunggu persetujuan |
 | 3.6 | Pengguna lokal, peran dan pengaturan | Menunggu persetujuan |
 | 3.7 | Kerangka dashboard dan pengujian menyeluruh tanpa jaringan | Menunggu persetujuan |
 
-Sebelum menetapkan skema, konfirmasikan retensi dan penghapusan data (butir 9). Sebelum menyimpan identitas organisasi, konfirmasikan butir 8. Sebelum autentikasi atau kontrak izin, konfirmasikan pembagian izin (butir 5). Lihat Bagian 15. Penutupan Tahap 2 tidak menetapkan jawaban untuk ketiga butir itu.
+Pemilik sudah menetapkan retensi Offline di Bagian 7.4. Sebelum memulai registrasi Tahap 3.4, konfirmasikan kolom identitas organisasi (butir 8) dan kebijakan akun pertama. Sebelum autentikasi atau kontrak izin, konfirmasikan pembagian izin (butir 5). Lihat Bagian 15.
 
 **Hasil uji Tahap 3.1–3.2 pada 1 Januari 2027**
 
@@ -645,7 +663,20 @@ Perubahan aplikasi masuk ke `main` melalui [PR #3](https://github.com/hand24guns
 | [amilin-offline](https://amilin-off.exposia.web.id/) | `6d28decb` (100%) | Halaman menampilkan **Siap digunakan tanpa internet** saat pertama dibuka dan setelah dimuat ulang. Panduan pemasangan dapat dibuka. |
 | [amilin-landing](https://amilin.exposia.web.id/) | `77b8e9b3` (100%) | **Gunakan Offline** membuka PWA hingga status siap. Petunjuk Android dan tujuan WhatsApp sesuai. **Gunakan Online**, muat ulang `/login` dan **Daftar** tetap membuka pratinjau yang sesuai. |
 
-Deployment ini mempertahankan domain dan Worker Online yang ada. Pengujian tanpa jaringan dilakukan pada build lokal, sedangkan pemeriksaan HTTPS dilakukan dengan jaringan aktif. Saat pemilik menguji di HP, catat perangkat dan browser, apakah ikon muncul, apakah **Siap digunakan tanpa internet** tampil saat dibuka dari ikon, serta hasil buka ulang dan **Muat ulang** dengan data seluler dan Wi-Fi mati. Tunggu persetujuan terpisah sebelum memulai Tahap 3.3.
+Deployment ini mempertahankan domain dan Worker Online yang ada. Pengujian tanpa jaringan dilakukan pada build lokal, sedangkan pemeriksaan HTTPS dilakukan dengan jaringan aktif. Saat pemilik menguji di HP, catat perangkat dan browser, apakah ikon muncul, apakah **Siap digunakan tanpa internet** tampil saat dibuka dari ikon, serta hasil buka ulang dan **Muat ulang** dengan data seluler dan Wi-Fi mati.
+
+**Hasil Tahap 3.3 pada 1 Januari 2027**
+
+Pemilik menyetujui Tahap 3.3 dan menetapkan retensi Offline. Pekerjaan di [cabang Phase 3.3](https://github.com/hand24guns/exposia-ziswaf/tree/phase-3-3-offline-storage) dimulai dari [commit 30742a9](https://github.com/hand24guns/exposia-ziswaf/commit/30742a943308025bf80d115f4bfe243a059f73fd). Skema dan migrasi dijelaskan di Bagian 8.5.
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Pembukaan PWA | Status **Siap digunakan tanpa internet** menunggu cache lengkap dan database lokal yang valid. Aplikasi meminta penyimpanan persisten jika tersedia. Penolakan izin ini memunculkan peringatan dan tetap memungkinkan akses selama IndexedDB dapat dibuka. |
+| Integritas | Uji dengan data contoh mempertahankan identitas instalasi, transaksi void, alasan, rincian dan audit saat migrasi. Metadata yang rusak membatalkan migrasi. Percobaan menulis item dengan ID duplikat membatalkan penulisan seluruh transaksi uji. |
+| Kualitas | `npm run check` lulus untuk format, lint, tipe, 46 uji unit dan tiga build. Sebanyak 60 uji Playwright lulus di Chromium 158 pada desktop, tablet dan HP emulasi. Cakupan mencakup isolasi origin, akses tanpa jaringan, pemulihan izin, tab yang menahan migrasi dan penolakan database yang lebih baru. |
+| Pembaruan dari 3.2 | Uji tambahan di profil Chromium yang sama berhasil memperbarui Service Worker, membuka versi 3.3, menutup browser, mematikan server dan membuka ulang tanpa jaringan. UUID instalasi tetap sama. |
+
+Batas pengujian mencakup pratinjau dan data contoh. Antarmuka registrasi, autentikasi, pengaturan pengguna, transaksi, void, audit operasional, serta ekspor dan impor mengikuti tahap masing-masing. Belum ada pengujian pada HP fisik atau deployment untuk Tahap 3.3. Tunggu persetujuan pemilik sebelum memulai Tahap 3.4.
 
 ### Tahap 4: Domain dan transaksi
 - Master kategori.
@@ -714,7 +745,7 @@ AI Agent wajib mengikuti aturan berikut:
 
 ## 15. Keputusan yang Masih Harus Ditetapkan
 
-Pada Tahap 1 pemilik menyelesaikan butir 4 (nominal uang, Bagian 6.1) dan menetapkan nama peran pada butir 5 (Bagian 7.5). Delapan butir di bawah masih memerlukan keputusan penuh atau sebagian. Nomor awal dipertahankan untuk pelacakan. Jika pekerjaan yang bergantung pada suatu jawaban dimajukan, minta konfirmasi sebelum mengimplementasikannya.
+Pada Tahap 1 pemilik menyelesaikan butir 4 (nominal uang, Bagian 6.1) dan menetapkan nama peran pada butir 5 (Bagian 7.5). Pada Tahap 3.3 pemilik menyelesaikan butir 9 untuk Offline (Bagian 7.4). Delapan butir di bawah masih memerlukan keputusan penuh atau sebagian, termasuk cakupan Online untuk butir 9. Nomor awal dipertahankan untuk pelacakan. Jika pekerjaan yang bergantung pada suatu jawaban dimajukan, minta konfirmasi sebelum mengimplementasikannya.
 
 | No. | Pertanyaan untuk pemilik | Bagian yang bergantung pada jawaban | Waktu konfirmasi |
 |---|---|---|---|
@@ -724,8 +755,8 @@ Pada Tahap 1 pemilik menyelesaikan butir 4 (nominal uang, Bagian 6.1) dan meneta
 | 5 | Bagaimana master izin mengatur pencatatan penerimaan dan penyaluran, pembatalan, laporan, pengelolaan pengguna, ekspor, restore dan merge untuk setiap peran? | Nama peran telah disepakati. Pembagian izin serta cara mengelolanya masih terbuka. | Sebelum membuat kontrak izin. Konfirmasikan untuk Offline sebelum autentikasi Tahap 3 dan Online sebelum otorisasi Tahap 7. |
 | 6 | Apakah Online memiliki paket berlangganan, batas jumlah pengguna atau kuota data per organisasi? | Registrasi, pembatasan penggunaan dan informasi paket | Tahap 7 sebelum menerapkan batas layanan. Landing page Tahap 2 tidak menampilkan paket atau kuota. |
 | 7 | Berapa batas ukuran file impor dan bagaimana kebijakan enkripsi cadangan? | Format cadangan, validasi impor dan pemulihan | Tahap 6, sebelum menetapkan format akhir dan pemeriksaan file. |
-| 8 | Identitas organisasi apa yang wajib tampil pada laporan dan bukti cetak? | Pengaturan organisasi dan tata letak cetak | Tahap 5 sebelum membuat laporan, atau Tahap 3 jika kolom identitas sudah disimpan dalam pengaturan. |
-| 9 | Berapa lama setiap jenis data disimpan dan kapan penghapusan diperbolehkan? | Penyimpanan, migrasi, riwayat dan audit | Tahap 3 sebelum menetapkan skema penyimpanan lokal. Tinjau cakupan Online sebelum migrasi D1 pada Tahap 7. |
+| 8 | Identitas organisasi apa yang wajib disimpan saat registrasi dan ditampilkan pada laporan atau bukti cetak? | Registrasi, pengaturan organisasi dan tata letak cetak | Tahap 3.4 sebelum menyimpan identitas organisasi. |
+| 9 | Apakah kebijakan retensi Offline juga berlaku untuk Online? | Retensi Offline sudah ditetapkan di Bagian 7.4. Cakupan Online masih terbuka. | Sebelum migrasi D1 pada Tahap 7. |
 
 Sampai ada keputusan baru, pertahankan aturan yang sudah disetujui. Catat jumlah orang yang ditanggung secara terpisah, pisahkan aset dan satuan dalam laporan, serta gunakan pembatalan dengan alasan dan jejak audit untuk transaksi. Jangan menetapkan aturan fikih atau kebijakan lembaga berdasarkan dugaan.
 
