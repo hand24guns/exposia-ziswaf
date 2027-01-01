@@ -1,6 +1,10 @@
 import { defineStore } from 'pinia'
 import { shallowRef } from 'vue'
-import { authenticate, recordLogout } from '../../adapters/offline/database/authentication'
+import {
+  authenticate,
+  forgetSession,
+  recordLogout,
+} from '../../adapters/offline/database/authentication'
 import { IncompatibleDatabase } from '../../adapters/offline/database/schema'
 import type { LoginForm, OfflineSession } from '../../packages/application/loginOffline'
 import { justRegistered, registration, storageState } from './storage'
@@ -30,13 +34,14 @@ export const useSession = defineStore('offline-session', () => {
   const current = shallowRef<OfflineSession>()
 
   function clear() {
+    if (current.value) forgetSession(current.value)
     current.value = undefined
   }
 
   async function signOut() {
     const session = current.value
     // Selalu kunci layar lebih dulu, sekalipun catatan audit gagal disimpan.
-    clear()
+    current.value = undefined
     if (session) await recordLogout(session)
   }
 
