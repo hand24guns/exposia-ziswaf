@@ -3,7 +3,8 @@ import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { guides } from '../../packages/shared-ui/installation'
 import { busy, canInstall, connected, installed, install, prepare, state } from './pwa'
-import { persistent, registration, justRegistered } from './storage'
+import { persistent, registration } from './storage'
+import AccountPanel from './AccountPanel.vue'
 import RegistrationForm from './RegistrationForm.vue'
 import MosqueHorizon from './MosqueHorizon.vue'
 import download from 'bootstrap-icons/icons/download.svg'
@@ -19,6 +20,7 @@ const heading = useTemplateRef('heading')
 const router = useRouter()
 const route = useRoute()
 const ready = computed(() => state.value === 'ready' || state.value === 'dev')
+const registered = computed(() => ready.value && registration.value?.state === 'registered')
 const canRegister = computed(() => ready.value && registration.value?.state === 'empty')
 // Tampilan formulir dilepas begitu status berubah, jadi halaman induk yang mengatur navigasi.
 watch(
@@ -62,7 +64,7 @@ function refresh() {
 <template>
   <RegistrationForm v-if="canRegister && route.name === 'register'" @cancel="backToStart" />
   <div v-else class="offline">
-    <section class="hero" aria-labelledby="title">
+    <section class="hero" :class="{ registered }" aria-labelledby="title">
       <div class="copy">
         <p class="network">
           <img :src="connected ? wifi : wifiOff" alt="" width="19" height="19" />{{
@@ -73,12 +75,8 @@ function refresh() {
         <p v-if="state === 'incompatible' || state === 'storage-error' || state === 'blocked'">
           Periksa penyimpanan di perangkat ini sebelum melanjutkan.
         </p>
-        <p v-else-if="ready && registration?.state === 'registered'" aria-live="polite">
-          <strong>{{
-            justRegistered ? 'Pendaftaran berhasil.' : 'Akun lokal sudah terdaftar.'
-          }}</strong>
-          Identitas organisasi dan akun Superadmin tersimpan di sini. Login belum tersedia pada
-          pratinjau ini.
+        <p v-else-if="registered" class="session-note">
+          Sesi hanya berlaku di tab ini. Masuk lagi setelah menutup atau memuat ulang aplikasi.
         </p>
         <p v-else-if="ready && registration?.state === 'incomplete'">
           Data lokal tidak lengkap. Pendaftaran dikunci untuk melindungi data yang ada. Jangan hapus
@@ -102,7 +100,7 @@ function refresh() {
             <img :src="reload" alt="" width="20" height="20" />Muat ulang
           </button>
         </div>
-        <div v-else-if="ready || state === 'checking'" class="actions">
+        <div v-else-if="!registered && (ready || state === 'checking')" class="actions">
           <RouterLink
             v-if="canRegister && (installed || !connected)"
             class="action-link primary"
@@ -138,6 +136,7 @@ function refresh() {
         </div>
       </div>
       <MosqueHorizon class="art" />
+      <AccountPanel v-if="registered" class="panel" />
     </section>
     <div
       class="status"
@@ -178,7 +177,19 @@ function refresh() {
       Penyimpanan lokal siap. Data bisa hilang jika data situs dihapus atau perangkat rusak.
       <span v-if="persistent === false">Browser juga bisa menghapus data saat ruang menipis.</span>
     </p>
-    <section class="instructions" aria-labelledby="test-title">
+    <div v-if="registered" class="utilities">
+      <button v-if="installed || !connected" type="button" @click="refresh">
+        <img :src="reload" alt="" width="18" height="18" /> Muat ulang
+      </button>
+      <template v-else>
+        <button type="button" :disabled="busy || state !== 'ready'" @click="install(showGuide)">
+          <img :src="download" alt="" width="18" height="18" />
+          {{ canInstall ? 'Pasang aplikasi' : 'Cara memasang' }}
+        </button>
+        <button v-if="canInstall" type="button" @click="showGuide">Panduan</button>
+      </template>
+    </div>
+    <section v-else class="instructions" aria-labelledby="test-title">
       <h2 id="test-title">Uji tanpa internet</h2>
       <ol>
         <li v-for="([title, text], index) in steps" :key="title">
@@ -191,7 +202,7 @@ function refresh() {
       </ol>
     </section>
     <footer>
-      <span>Pratinjau Offline. Login dan pencatatan belum tersedia.</span><span>{{ origin }}</span>
+      <span>Pratinjau Offline. Pencatatan belum tersedia.</span><span>{{ origin }}</span>
     </footer>
     <dialog ref="help" aria-labelledby="guide-title">
       <div class="d-flex justify-content-between align-items-center gap-2">
@@ -545,6 +556,78 @@ dialog small {
   }
   .copy {
     padding-inline: 1rem;
+  }
+}
+.registered {
+  display: grid;
+  grid-template-columns: 46% 54%;
+  align-items: stretch;
+  box-shadow:
+    0 0 0 1px #d9e7df,
+    0 12px 32px #073d3509;
+}
+.registered .copy {
+  padding: clamp(1.6rem, 3.8vw, 3.6rem);
+  padding-bottom: 1.5rem;
+  grid-area: 1 / 1;
+  width: auto;
+}
+.registered h1 {
+  font-size: clamp(2.25rem, 4.3vw, 3.85rem);
+}
+.registered .copy .session-note {
+  font-size: clamp(0.96rem, 1.2vw, 1.08rem);
+  margin: 0;
+}
+.registered .art {
+  position: relative;
+  grid-area: 2 / 1;
+  align-self: end;
+  width: 100%;
+  max-height: 15rem;
+  margin: 0;
+}
+.registered .panel {
+  grid-area: 1 / 2 / 3 / 3;
+}
+.utilities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.8rem 0 1.3rem;
+}
+.utilities button {
+  background: #e6f2ec;
+  font-size: 0.92rem;
+  color: var(--brand);
+}
+.utilities button:hover {
+  background: #d9eae2;
+}
+@media (max-width: 767.98px) {
+  .registered {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .registered .copy {
+    padding: 1.3rem clamp(1rem, 5vw, 2rem);
+    position: relative;
+  }
+  .registered h1 {
+    font-size: clamp(1.75rem, 7.5vw, 2.5rem);
+    margin: 0;
+  }
+  .registered .session-note {
+    display: none;
+  }
+  .registered .panel {
+    grid-area: 2 / 1;
+  }
+  .registered .art {
+    grid-area: 1 / 1;
+    justify-self: end;
+    right: -4%;
+    width: min(43%, 11rem);
+    max-height: 6.2rem;
   }
 }
 </style>
