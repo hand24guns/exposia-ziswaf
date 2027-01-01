@@ -1,16 +1,13 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
 import type { LoginForm } from '../../packages/application/loginOffline'
 import { signIn, useSession } from './session'
-import SettingsDialog from './settings/SettingsDialog.vue'
-import { useProfile, labels } from './settings'
-import gear from 'bootstrap-icons/icons/gear.svg'
+import OfflineDashboard from './OfflineDashboard.vue'
+import { useProfile } from './settings'
 import { justRegistered } from './storage'
 import eye from 'bootstrap-icons/icons/eye.svg'
 import hide from 'bootstrap-icons/icons/eye-slash.svg'
 import arrow from 'bootstrap-icons/icons/arrow-right.svg'
-import exit from 'bootstrap-icons/icons/box-arrow-right.svg'
-import check from 'bootstrap-icons/icons/check-circle-fill.svg'
 
 const session = useSession()
 const title = useTemplateRef('title')
@@ -22,17 +19,10 @@ const signedOut = ref(false)
 const visible = ref(false)
 const busy = ref(false)
 let pending: AbortController | undefined
-const settingsOpen = ref(false)
 const { profile, changed, refresh } = useProfile((reason) => {
   message.value = reason
   void nextTick(() => title.value?.focus())
 })
-watch(
-  () => session.current,
-  () => {
-    settingsOpen.value = false
-  },
-)
 
 function clearFeedback() {
   justRegistered.value = false
@@ -87,8 +77,8 @@ async function submit() {
     }
   }
   await nextTick()
-  if (session.current) title.value?.focus()
-  else if (errors.value.username) username.value?.focus()
+  if (session.current) return
+  if (errors.value.username) username.value?.focus()
   else password.value?.focus()
 }
 
@@ -110,51 +100,17 @@ async function logout() {
 </script>
 
 <template>
-  <div class="account">
-    <template v-if="session.current">
-      <p class="confirmed"><img :src="check" width="18" height="18" alt="" />Sesi aktif</p>
-      <h2 ref="title" tabindex="-1">
-        Selamat datang, {{ profile?.fullName ?? session.current.fullName }}
-      </h2>
-      <p class="organization">
-        {{ profile?.organizationName ?? session.current.organizationName }}
-      </p>
-      <p class="role-label">{{ session.current.role }}</p>
-      <details v-if="profile && !profile.canManage" class="access">
-        <summary>Izin saya</summary>
-        <ul v-if="profile.operations.length">
-          <li v-for="key in profile.operations" :key="key">{{ labels[key] }}</li>
-        </ul>
-        <p v-else>Belum ada izin operasional.</p>
-        <p class="hint">Fitur operasional masih dalam pengembangan.</p>
-      </details>
-      <p class="hint">
-        <span class="d-md-none">Sesi ini berakhir saat aplikasi ditutup atau dimuat ulang. </span
-        >Keluar sebelum menyerahkan perangkat kepada petugas lain.
-      </p>
-      <div class="session-buttons">
-        <button v-if="profile?.canManage" type="button" class="action" @click="settingsOpen = true">
-          <img :src="gear" width="19" height="19" alt="" /> Pengaturan
-        </button>
-        <button
-          type="button"
-          class="action"
-          :class="{ secondary: profile?.canManage }"
-          @click="logout"
-        >
-          Keluar <img :src="exit" width="20" height="20" alt="" />
-        </button>
-      </div>
-      <SettingsDialog
-        v-if="settingsOpen && profile?.canManage"
-        :session="session.current"
-        @close="settingsOpen = false"
-        @changed="changed"
-        @recheck="refresh"
-      />
-    </template>
+  <OfflineDashboard
+    v-if="session.current && profile"
+    :session="session.current"
+    :profile="profile"
+    @logout="logout"
+    @changed="changed"
+    @recheck="refresh"
+  />
+  <div v-else-if="session.current" class="account" role="status">Memeriksa hak akses…</div>
+  <div v-else class="account">
     <form
-      v-else
       aria-labelledby="account-title"
       :aria-busy="busy"
       novalidate
@@ -284,14 +240,11 @@ button:focus-visible {
 button:disabled {
   opacity: 0.75;
 }
-.action,
-.confirmed {
+.action {
   display: flex;
   align-items: center;
   gap: 0.7rem;
   font-weight: 650;
-}
-.action {
   margin-top: 1.45rem;
   width: 100%;
   background: var(--brand);
@@ -311,32 +264,13 @@ button:disabled {
   width: 48px;
   background: transparent;
 }
-.reveal img,
-.confirmed img {
+.reveal img {
   filter: brightness(0) saturate(100%) invert(31%) sepia(20%) saturate(1500%) hue-rotate(118deg);
 }
 .error {
   color: #a02d17;
   font-size: 0.9rem;
   margin-top: 0.42rem;
-}
-.confirmed {
-  color: var(--brand);
-  margin-bottom: 1rem;
-}
-.organization {
-  margin: 0.65rem 0;
-  font-size: 1.1rem;
-}
-.role-label {
-  display: inline-block;
-  background: #e6f4ed;
-  color: #07584c;
-  padding: 0.28rem 0.75rem;
-  font-size: 0.88rem;
-  font-weight: 620;
-  border-radius: 2rem;
-  margin-bottom: 0.75rem;
 }
 @media (max-width: 767.98px) {
   .account {
@@ -345,40 +279,5 @@ button:disabled {
   .hint {
     font-size: 0.9rem;
   }
-}
-.session-buttons {
-  display: flex;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-  margin-top: 1.3rem;
-}
-.session-buttons .action {
-  flex: 1 0 auto;
-  width: auto;
-  margin: 0;
-  padding-inline: 1rem;
-}
-.session-buttons .secondary {
-  background: #edf5f1;
-  color: var(--brand);
-  flex-grow: 0;
-}
-.secondary img {
-  filter: none;
-}
-.secondary:enabled:hover {
-  background: #dceee6;
-}
-.access {
-  color: var(--brand);
-  font-size: 0.95rem;
-}
-.access summary {
-  font-weight: 650;
-  padding-block: 0.65rem;
-}
-.access ul {
-  margin: 0;
-  padding-left: 1.2rem;
 }
 </style>

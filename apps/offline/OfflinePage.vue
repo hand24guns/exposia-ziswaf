@@ -4,6 +4,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { guides } from '../../packages/shared-ui/installation'
 import { busy, canInstall, connected, installed, install, prepare, state } from './pwa'
 import { persistent, registration } from './storage'
+import { useSession } from './session'
 import AccountPanel from './AccountPanel.vue'
 import RegistrationForm from './RegistrationForm.vue'
 import MosqueHorizon from './MosqueHorizon.vue'
@@ -15,6 +16,7 @@ import wifiOff from 'bootstrap-icons/icons/wifi-off.svg'
 import success from 'bootstrap-icons/icons/check-circle-fill.svg'
 import alert from 'bootstrap-icons/icons/exclamation-circle-fill.svg'
 
+const session = useSession()
 const help = useTemplateRef('help')
 const heading = useTemplateRef('heading')
 const router = useRouter()
@@ -64,8 +66,11 @@ function refresh() {
 <template>
   <RegistrationForm v-if="canRegister && route.name === 'register'" @cancel="backToStart" />
   <div v-else class="offline">
-    <section class="hero" :class="{ registered }" aria-labelledby="title">
-      <div class="copy">
+    <section
+      :class="{ hero: !session.current, registered: registered && !session.current }"
+      :aria-labelledby="session.current ? undefined : 'title'"
+    >
+      <div v-if="!session.current" class="copy">
         <p class="network">
           <img :src="connected ? wifi : wifiOff" alt="" width="19" height="19" />{{
             connected ? 'Jaringan tersedia' : 'Tanpa jaringan'
@@ -135,61 +140,73 @@ function refresh() {
           </template>
         </div>
       </div>
-      <MosqueHorizon class="art" />
+      <MosqueHorizon v-if="!session.current" class="art" />
       <AccountPanel v-if="registered" class="panel" />
     </section>
-    <div
-      class="status"
-      :class="{ warn: !['ready', 'checking', 'dev'].includes(state) }"
-      role="status"
-      aria-live="polite"
-    >
-      <span
-        v-if="state === 'checking'"
-        class="spinner-border spinner-border-sm"
-        aria-hidden="true"
-      ></span>
-      <img v-else :src="state === 'ready' ? success : alert" width="21" height="21" alt="" />
-      <span v-if="state === 'ready'">Siap digunakan tanpa internet</span>
-      <span v-else-if="state === 'checking'">Memeriksa aplikasi dan penyimpanan lokal…</span>
-      <span v-else-if="state === 'dev'"
-        >Untuk menguji pemasangan, gunakan hasil build Offline.</span
-      >
-      <span v-else-if="state === 'unsupported'"
-        >Buka halaman ini melalui HTTPS di Chrome atau Safari, lalu izinkan penyimpanan situs.</span
-      >
-      <span v-else-if="state === 'blocked'">
-        Tutup tab atau jendela ZISWAF lain di perangkat ini. Pembaruan akan berlanjut otomatis.
-      </span>
-      <span v-else-if="state === 'incompatible'">
-        Data lokal tidak cocok dengan versi aplikasi ini. Buka versi terbaru dan muat ulang. Jangan
-        hapus data situs.
-      </span>
-      <span v-else-if="state === 'storage-error'">
-        Penyimpanan lokal tidak bisa dibuka. Periksa izin penyimpanan situs dan ruang kosong, lalu
-        muat ulang. Jangan hapus data situs.
-      </span>
-      <span v-else>
-        Persiapan belum selesai. Periksa koneksi dan ruang penyimpanan, lalu coba lagi.
-      </span>
-    </div>
-    <p v-if="state === 'ready' || state === 'dev'" class="storage-note">
-      Penyimpanan lokal siap. Data bisa hilang jika data situs dihapus atau perangkat rusak.
-      <span v-if="persistent === false">Browser juga bisa menghapus data saat ruang menipis.</span>
-    </p>
-    <div v-if="registered" class="utilities">
-      <button v-if="installed || !connected" type="button" @click="refresh">
-        <img :src="reload" alt="" width="18" height="18" /> Muat ulang
-      </button>
-      <template v-else>
-        <button type="button" :disabled="busy || state !== 'ready'" @click="install(showGuide)">
-          <img :src="download" alt="" width="18" height="18" />
-          {{ canInstall ? 'Pasang aplikasi' : 'Cara memasang' }}
+    <div :class="{ 'device-info': session.current }">
+      <div class="device-state">
+        <div
+          class="status"
+          :class="{ warn: !['ready', 'checking', 'dev'].includes(state) }"
+          role="status"
+          aria-live="polite"
+        >
+          <span
+            v-if="state === 'checking'"
+            class="spinner-border spinner-border-sm"
+            aria-hidden="true"
+          ></span>
+          <img v-else :src="state === 'ready' ? success : alert" width="21" height="21" alt="" />
+          <span v-if="state === 'ready'">Siap digunakan tanpa internet</span>
+          <span v-else-if="state === 'checking'">Memeriksa aplikasi dan penyimpanan lokal…</span>
+          <span v-else-if="state === 'dev'"
+            >Untuk menguji pemasangan, gunakan hasil build Offline.</span
+          >
+          <span v-else-if="state === 'unsupported'"
+            >Buka halaman ini melalui HTTPS di Chrome atau Safari, lalu izinkan penyimpanan
+            situs.</span
+          >
+          <span v-else-if="state === 'blocked'">
+            Tutup tab atau jendela ZISWAF lain di perangkat ini. Pembaruan akan berlanjut otomatis.
+          </span>
+          <span v-else-if="state === 'incompatible'">
+            Data lokal tidak cocok dengan versi aplikasi ini. Buka versi terbaru dan muat ulang.
+            Jangan hapus data situs.
+          </span>
+          <span v-else-if="state === 'storage-error'">
+            Penyimpanan lokal tidak bisa dibuka. Periksa izin penyimpanan situs dan ruang kosong,
+            lalu muat ulang. Jangan hapus data situs.
+          </span>
+          <span v-else>
+            Persiapan belum selesai. Periksa koneksi dan ruang penyimpanan, lalu coba lagi.
+          </span>
+        </div>
+        <p v-if="state === 'ready' || state === 'dev'" class="storage-note">
+          Penyimpanan lokal siap. Data bisa hilang jika data situs dihapus atau perangkat rusak.
+          <span v-if="persistent === false"
+            >Browser juga bisa menghapus data saat ruang menipis.</span
+          >
+        </p>
+      </div>
+      <div v-if="registered" class="utilities">
+        <button
+          v-if="installed || !connected"
+          type="button"
+          :aria-describedby="session.current ? 'session-reminder' : undefined"
+          @click="refresh"
+        >
+          <img :src="reload" alt="" width="18" height="18" /> Muat ulang
         </button>
-        <button v-if="canInstall" type="button" @click="showGuide">Panduan</button>
-      </template>
+        <template v-else>
+          <button type="button" :disabled="busy || state !== 'ready'" @click="install(showGuide)">
+            <img :src="download" alt="" width="18" height="18" />
+            {{ canInstall ? 'Pasang aplikasi' : 'Cara memasang' }}
+          </button>
+          <button v-if="canInstall" type="button" @click="showGuide">Panduan</button>
+        </template>
+      </div>
     </div>
-    <section v-else class="instructions" aria-labelledby="test-title">
+    <section v-if="!registered" class="instructions" aria-labelledby="test-title">
       <h2 id="test-title">Uji tanpa internet</h2>
       <ol>
         <li v-for="([title, text], index) in steps" :key="title">
@@ -202,7 +219,11 @@ function refresh() {
       </ol>
     </section>
     <footer>
-      <span>Pratinjau Offline. Pencatatan belum tersedia.</span><span>{{ origin }}</span>
+      <span v-if="session.current" id="session-reminder">
+        Sesi berakhir saat aplikasi ditutup atau dimuat ulang. Keluar sebelum berganti petugas.
+      </span>
+      <span v-else>Pratinjau Offline. Pencatatan belum tersedia.</span>
+      <span>{{ origin }}</span>
     </footer>
     <dialog ref="help" aria-labelledby="guide-title">
       <div class="d-flex justify-content-between align-items-center gap-2">
@@ -600,6 +621,27 @@ dialog small {
   background: #e6f2ec;
   font-size: 0.92rem;
   color: var(--brand);
+}
+.device-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  border-block: 1px solid var(--line);
+  padding-block: 1.3rem;
+  margin: 1.5rem 0 1rem;
+}
+.device-info .device-state {
+  flex: 1 1 24rem;
+}
+.device-info .status,
+.device-info .utilities {
+  margin: 0;
+}
+.device-info .storage-note {
+  font-size: 0.87rem;
+  margin-top: 0.25rem;
 }
 .utilities button:hover {
   background: #d9eae2;

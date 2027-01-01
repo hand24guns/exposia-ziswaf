@@ -1,10 +1,10 @@
 # EXPOSIA ZISWAF
 ## Product Requirements & Technical Architecture
-**Dokumen dasar pengembangan | Versi 1.13.1 | 1 Januari 2027**
+**Dokumen dasar pengembangan | Versi 1.14 | 2 Januari 2027**
 
-**Tahap 3.6 sudah masuk ke `main` dan tayang di [pratinjau Offline](https://amilin-off.exposia.web.id/).** Superadmin dapat membuka **Pengaturan** untuk mengelola pengguna, izin per peran dan identitas organisasi. Admin dan Staf/Panitia Amil dapat melihat **Izin saya**. Pembagian izin Offline ada di Bagian 7.5 dan hasil pengujian di Bagian 13.
+**Tahap 3.7 sudah diuji secara lokal.** Setelah login dan pemeriksaan izin, petugas melihat **Dashboard Offline** dengan identitas organisasi, peran dan pratinjau jenis pencatatan sesuai izin. Lihat Bagian 7.8 untuk perilaku dashboard dan Bagian 13 untuk hasil pengujian.
 
-Untuk memperbarui versi 3.5, buka aplikasi saat terhubung ke internet, tutup seluruh tab dan jendela ZISWAF, lalu buka kembali dari ikon. Pertahankan data situs agar akun lokal tetap tersedia. Uji pada HP fisik masih terbuka. Tahap 3.7 menunggu persetujuan.
+[Pratinjau di Cloudflare](https://amilin-off.exposia.web.id/) dan `main` masih memakai Tahap 3.6. Tahap 3.7 belum dikirim ke GitHub atau dipasang di Cloudflare. Uji di HP fisik masih terbuka. Tahap 4 belum dimulai.
 
 ---
 
@@ -160,9 +160,10 @@ Service Worker hanya mengontrol origin Offline dengan cakupan `/`. Simpan halama
 6. Sampai Tahap 3.3, layar yang terbuka adalah pratinjau Offline. Pastikan halaman dan status siap tetap muncul dalam mode pesawat dengan Wi-Fi dimatikan. Pada versi 3.3, aplikasi juga memeriksa database lokal sebelum menyatakan siap.
 7. Mulai Tahap 3.4, pilih **Daftar** pada instalasi kosong saat aplikasi siap. Isi identitas organisasi dan akun Superadmin sesuai Bagian 7.6. Pilih **Daftar sekarang**. Setelah **Pendaftaran berhasil**, aplikasi kembali ke halaman awal tanpa membuat sesi.
 8. Saat aplikasi dibuka kembali, instalasi yang sudah terdaftar menampilkan **Akun lokal sudah terdaftar**. Membuka `/daftar` secara langsung mengembalikan pengguna ke halaman awal. Pada versi 3.4 alur berhenti di sini.
-9. Mulai Tahap 3.5, setelah aplikasi siap, halaman awal instalasi terdaftar menampilkan **Masuk ke akun lokal**. Isi username dan kata sandi akun setempat, lalu pilih **Masuk**. Saat berhasil, periksa nama petugas, peran dan organisasi di layar **Sesi aktif**. Kerangka dashboard menunggu Tahap 3.7.
+9. Mulai Tahap 3.5, setelah aplikasi siap, halaman awal instalasi terdaftar menampilkan **Masuk ke akun lokal**. Isi username dan kata sandi akun setempat, lalu pilih **Masuk**. Saat berhasil, periksa nama petugas, peran dan organisasi di layar **Sesi aktif**. Pada versi 3.5 dan 3.6, identitas ini muncul di panel akun.
 10. Mulai Tahap 3.6, Superadmin memilih **Pengaturan** untuk menambah petugas, mengubah peran dan status akun, mengatur izin per peran atau memperbarui identitas organisasi. Admin dan Staf/Panitia Amil memilih **Izin saya** untuk memeriksa izin sendiri. Fitur transaksi, laporan dan cadangan mengikuti tahap masing-masing.
-11. Pilih **Keluar** sebelum berganti petugas. Ulangi di setiap tab yang masih aktif. Setelah keluar, menutup atau memuat ulang aplikasi, pengguna harus masuk lagi. Lihat Bagian 7.7.
+11. Mulai Tahap 3.7, setelah profil diperiksa, **Dashboard Offline** menggantikan panel akun di halaman utama. Periksa identitas, izin, status jaringan dan kesiapan aplikasi. Kartu **Penerimaan** dan **Penyaluran** hanya menunjukkan jenis pencatatan sesuai Bagian 7.8.
+12. Pilih **Keluar** sebelum berganti petugas. Ulangi di setiap tab yang masih aktif. Setelah keluar, menutup atau memuat ulang aplikasi, pengguna harus masuk lagi. Lihat Bagian 7.7.
 
 Catatan:
 - Jika pengguna kembali membuka landing page, tombol Offline tetap mengarah ke PWA yang sama.
@@ -414,6 +415,13 @@ Pada 1 Januari 2027 pemilik menetapkan satu organisasi dan satu kali pendaftaran
 Pada perangkat bersama, keluar dari seluruh tab yang digunakan sebelum perangkat berpindah tangan. Jangan menyimpan kata sandi di browser bersama. Login ini hanya membatasi akses melalui aplikasi. Pengaturan pengguna dan izin mengikuti Bagian 7.5. Reset tetap di luar cakupan.
 
 **Perubahan akses sejak Tahap 3.6.** Objek sesi hanya berlaku di tab yang berhasil login. Perubahan peran atau status akun membatalkan sesi lama pengguna itu, termasuk bila aksesnya dikembalikan kemudian. Pengguna harus login lagi. Perubahan izin dalam peran yang sama berlaku tanpa login ulang. Tab lain menerima pemberitahuan lokal tanpa identitas atau rincian izin melalui `BroadcastChannel` bila tersedia. Aplikasi memeriksa kembali profil saat tab mendapat fokus atau terlihat. Pemeriksaan saat menjalankan tindakan tetap wajib meskipun pemberitahuan tidak diterima.
+
+### 7.8 Dashboard Offline pada Tahap 3.7
+
+- **Masuk.** Gunakan halaman `/` yang sama. Setelah login, tunggu hasil pemeriksaan profil dan izin sebelum menampilkan identitas, tombol dan ringkasan. Jika pemeriksaan gagal, kosongkan sesi dan tampilkan pesan pada formulir login. Jangan menaruh identitas atau sesi di URL. Kebijakan sesi pada Bagian 7.7 tetap berlaku.
+- **Identitas dan akses.** Tampilkan nama petugas, nama organisasi, peran dan status sesi. Superadmin membuka **Pengaturan**. Admin dan Staf/Panitia Amil membuka **Izin saya**. Setiap petugas dapat memilih **Keluar**. Perubahan nama atau izin memperbarui dashboard. Perubahan peran atau status akun mengakhiri sesi lama.
+- **Pratinjau pencatatan.** Kartu **Penerimaan** mengikuti `receipt.create` dan **Penyaluran** mengikuti `distribution.create`. Tanpa kedua izin, tampilkan penjelasan dan arahkan petugas ke Superadmin. Kartu tidak membuka formulir, membaca transaksi, menghitung saldo atau menampilkan angka contoh. Aturan tampilan kartu tidak memberikan hak melihat laporan. Pemeriksaan setiap tindakan tetap mengikuti Bagian 7.5 ketika fiturnya dibuat.
+- **Kesiapan perangkat.** Bedakan indikator jaringan browser dari status kesiapan aplikasi. PWA yang telah memeriksa cache dan database dapat menampilkan **Tanpa jaringan** bersamaan dengan **Siap digunakan tanpa internet**. Pertahankan petunjuk risiko penyimpanan lokal dan ingatkan bahwa muat ulang mengakhiri sesi.
 
 ## 8. Model Data Konseptual
 
@@ -723,7 +731,7 @@ Perbandingan build lokal pada 13 ukuran layar di Chromium menunjukkan empat perm
 
 ### Tahap 3: Offline PWA
 
-| Langkah | Ruang lingkup | Status per 1 Januari 2027 |
+| Langkah | Ruang lingkup | Status per 2 Januari 2027 |
 |---|---|---|
 | 3.1 | Manifest, ikon, halaman pemasangan dan panduan perangkat | Tayang di Cloudflare. Uji pemasangan pada HP fisik masih terbuka. |
 | 3.2 | Service Worker, cache aplikasi, uji tanpa jaringan dan deployment untuk uji HP | Tayang di Cloudflare. Uji tanpa jaringan di Chromium lulus. Uji di HP fisik masih terbuka. |
@@ -731,7 +739,7 @@ Perbandingan build lokal pada 13 ukuran layar di Chromium menunjukkan empat perm
 | 3.4 | Registrasi awal dan identitas organisasi | Masuk ke `main` dan tayang di Cloudflare. Formulir dan validasi diperiksa lewat HTTPS. Uji di HP fisik masih terbuka. |
 | 3.5 | Login, logout dan sesi lokal | Masuk ke `main` dan tayang di Cloudflare. Uji lokal tanpa jaringan dengan akun 3.4 lulus. Uji di HP fisik masih terbuka. |
 | 3.6 | Pengguna lokal, peran, master izin operasional dan pengaturan | Masuk ke `main` dan tayang di Cloudflare. Pembaruan dari versi 3.5 dan uji lokal tanpa jaringan lulus. Uji di HP fisik masih terbuka. |
-| 3.7 | Kerangka dashboard dan pengujian menyeluruh tanpa jaringan | Menunggu persetujuan |
+| 3.7 | Kerangka dashboard dan pengujian menyeluruh tanpa jaringan | Lulus uji lokal. Belum masuk ke `main` atau tayang di Cloudflare. Uji di HP fisik masih terbuka. |
 
 Kebijakan retensi Offline ada di Bagian 7.4, peran di Bagian 7.5, registrasi awal di Bagian 7.6 dan sesi di Bagian 7.7. Pengaturan dan audit Tahap 3.6 mengikuti Bagian 8.7.
 
@@ -832,7 +840,20 @@ Pemilik menyetujui Tahap 3.6 dan kebijakan izin Offline pada Bagian 7.5. Cabang 
 - **Cloudflare.** Pada pukul 21.32 WIB, versi `06f21efa` menggantikan `3a5c124b` pada Worker `amilin-offline` dengan status **Ready** dan 100% trafik. Paket berisi sepuluh berkas build Offline beserta `daftar.html` yang identik dengan `index.html`. Worker landing dan Online, DNS serta binding tetap sama.
 - **Pemeriksaan HTTPS.** Pada [pratinjau Offline](https://amilin-off.exposia.web.id/), muat ulang pertama masih menampilkan berkas 3.5. Setelah muat ulang kedua, nama berkas JavaScript dan CSS cocok dengan build 3.6. Halaman menampilkan **Siap digunakan tanpa internet** dan **Penyimpanan lokal siap**. Akses langsung dan muat ulang [formulir pendaftaran](https://amilin-off.exposia.web.id/daftar) berhasil. Pengiriman formulir kosong memunculkan enam pesan validasi. Tombol **Kembali** membuka halaman awal. Tidak ada akun yang dibuat di domain publik.
 
-**Batas tahap.** Login, pengelolaan pengguna, perubahan izin serta penggunaan tanpa jaringan diuji dengan data contoh pada build lokal. Uji di HP fisik masih terbuka. Dashboard, transaksi, laporan, ekspor, restore, merge dan reset belum tersedia. Tahap 3.7 menunggu persetujuan.
+**Batas tahap.** Login, pengelolaan pengguna, perubahan izin serta penggunaan tanpa jaringan diuji dengan data contoh pada build lokal. Uji di HP fisik masih terbuka. Pada versi 3.6, dashboard, transaksi, laporan, ekspor, restore, merge dan reset belum tersedia.
+
+**Hasil Tahap 3.7 pada 2 Januari 2027**
+
+Pemilik menyetujui pengerjaan Tahap 3.7. Seluruh 86 berkas awal cabang lokal `phase-3-7-offline-dashboard` cocok dengan arsip `main` pada [commit ef96243](https://github.com/hand24guns/exposia-ziswaf/commit/ef96243cc7714d4325a2c4cc308d3a38cd998258). Dashboard memakai profil dan pemeriksaan izin yang sudah ada. Skema Dexie versi 3, dependensi dan rute PWA tetap sama.
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Alur tanpa jaringan | Dari landing lokal, **Gunakan Offline** membuka PWA sampai siap. Setelah proses Chromium ditutup, aplikasi dapat dibuka kembali tanpa jaringan. Pendaftaran, login, pengaturan dan pembuatan akun Staf berhasil. Setelah proses ditutup lagi saat Superadmin masih aktif, aplikasi meminta login dan Staf dapat masuk dengan izin terakhir. |
+| Akses dan privasi | Kartu mengikuti perubahan izin di tab lain, termasuk saat kedua izin pencatatan dicabut. Jika `BroadcastChannel` tidak tersedia, aplikasi membaca ulang profil saat tab mendapat fokus. Simulasi matriks yang rusak mengembalikan pengguna ke formulir login tanpa menampilkan identitas atau dashboard. |
+| Pembaruan dari 3.6 | Pada satu profil uji berisi dua akun dan izin yang disesuaikan, pembaruan Service Worker mengganti aset lama dan mempertahankan isi sepuluh tabel, termasuk UUID instalasi dan audit. Setelah server dihentikan, pembukaan ulang, login Staf, pergantian ke Superadmin dan pembaruan nama organisasi berhasil. Pembukaan ulang kedua meminta login dan mempertahankan perubahan. |
+| Kualitas | `npm run check` lulus, termasuk pemeriksaan format, lint, tipe, 110 uji unit dan tiga build. Seluruh 114 uji Playwright lulus di Chromium 158 pada desktop, tablet dan HP emulasi. Lima skenario baru dijalankan pada masing-masing ukuran layar. Uji tambahan mencakup lebar 320 piksel, nama panjang dan keyboard. Aset build landing dan Online tetap identik dengan versi awal. |
+
+**Batas pengujian.** Pengujian menggunakan data contoh pada build lokal. Pemasangan melalui sistem operasi, pembukaan dari ikon, kinerja login dan penggunaan dalam mode pesawat pada HP fisik masih perlu diperiksa. Belum ada perubahan di GitHub, Cloudflare, DNS atau D1 untuk Tahap 3.7. Pencatatan, laporan, cadangan dan reset belum tersedia.
 
 ### Tahap 4: Domain dan transaksi
 - Master kategori.

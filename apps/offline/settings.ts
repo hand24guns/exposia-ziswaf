@@ -15,9 +15,11 @@ export const labels: Record<OperationalPermission, string> = {
 export { readSettings, saveSettings }
 export type { SettingsSnapshot } from '../../adapters/offline/database/settings'
 
+export type OfflineProfile = Awaited<ReturnType<typeof readProfile>>
+
 export function useProfile(onLocked: (message: string) => void) {
   const session = useSession()
-  const profile = shallowRef<Awaited<ReturnType<typeof readProfile>>>()
+  const profile = shallowRef<OfflineProfile>()
   const channel =
     typeof BroadcastChannel === 'function'
       ? new BroadcastChannel('ziswaf-offline-settings')

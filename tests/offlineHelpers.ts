@@ -65,3 +65,33 @@ export async function failNextAudit(page: Page) {
     }
   })
 }
+
+export const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
+export const click = async (p: Page, name: string) => {
+  const item = button(p, name)
+  if (test.info().project.use.hasTouch) await item.tap()
+  else await item.click()
+}
+export const staff = {
+  fullName: 'Petugas Contoh',
+  username: 'Panitia.02',
+  password: 'Uji#456',
+  confirmation: 'Uji#456',
+}
+
+export async function signIn(p: Page, account: { username: string; password: string } = fields) {
+  await p.locator('#login-username').fill(account.username)
+  await p.locator('#login-password').fill(account.password)
+  await click(p, 'Masuk')
+  await expect(p.getByText('Sesi aktif', { exact: true })).toBeVisible()
+}
+
+export async function newAccount(p: Page) {
+  await click(p, 'Tambah pengguna')
+  for (const [key, value] of Object.entries(staff)) await p.locator('#user-' + key).fill(value)
+  await expect(p.getByLabel('Peran', { exact: true })).toHaveValue('Staf/Panitia Amil')
+  await click(p, 'Simpan pengguna')
+  await expect(p.getByRole('dialog', { name: 'Pengaturan' }).getByRole('status')).toContainText(
+    'ditambahkan',
+  )
+}
