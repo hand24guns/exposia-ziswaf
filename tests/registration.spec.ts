@@ -1,57 +1,15 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 
-const root = 'http://localhost:4174/'
-const formUrl = root + 'daftar'
-const fields = {
-  organizationName: 'Masjid Uji Offline',
-  address: 'Jalan Contoh 12',
-  fullName: 'Panitia Contoh',
-  username: 'Amil01',
-  password: 'Aa1234',
-  confirmation: 'Aa1234',
-}
-
-async function openForm(page: Page) {
-  await page.goto(root)
-  await expect(page.getByRole('status')).toHaveText('Siap digunakan tanpa internet')
-  const start = page.getByRole('link', { name: 'Daftar', exact: true })
-  if (test.info().project.use.hasTouch) await start.tap()
-  else await start.click()
-  await expect(page).toHaveURL(formUrl)
-  await expect(page.getByRole('heading', { name: 'Registrasi Offline' })).toBeFocused()
-}
-
-async function fill(page: Page, values: Record<string, string> = fields) {
-  for (const [key, value] of Object.entries(values)) await page.locator('#' + key).fill(value)
-}
-
-function submit(page: Page) {
-  return page.getByRole('button', { name: 'Daftar sekarang' }).click()
-}
-
-async function readRecords(page: Page) {
-  return page.evaluate(async () => {
-    return new Promise<Record<string, Record<string, unknown>[]>>((resolve, reject) => {
-      const request = indexedDB.open('exposia-ziswaf-offline')
-      request.onerror = () => reject(request.error)
-      request.onupgradeneeded = () => request.transaction?.abort()
-      request.onsuccess = () => {
-        const db = request.result
-        const result: Record<string, Record<string, unknown>[]> = {}
-        const tx = db.transaction([...db.objectStoreNames])
-        for (const name of db.objectStoreNames) {
-          const q = tx.objectStore(name).getAll()
-          q.onsuccess = () => {
-            result[name] = q.result
-          }
-        }
-        tx.oncomplete = () => resolve(result)
-        tx.onabort = () => reject(tx.error)
-        db.close()
-      }
-    })
-  })
-}
+import {
+  root,
+  formUrl,
+  fields,
+  openForm,
+  fill,
+  submit,
+  readRecords,
+  failNextAudit,
+} from './offlineHelpers'
 
 test('validasi, urutan fokus, visibilitas kata sandi dan kembali tanpa menyimpan', async ({
   page,
@@ -126,7 +84,10 @@ test('registrasi tanpa jaringan, akses langsung dan buka ulang tidak menawarkan 
   expect((await reopened.goto(formUrl))?.fromServiceWorker()).toBe(true)
   await expect(reopened).toHaveURL(root)
   await expect(reopened.getByText('Akun lokal sudah terdaftar.', { exact: true })).toBeVisible()
-  await expect(reopened.locator('form, a[href="/daftar"]')).toHaveCount(0)
+  await expect(reopened.locator('#organizationName, #confirmation, a[href="/daftar"]')).toHaveCount(
+    0,
+  )
+  await expect(reopened.getByRole('form', { name: 'Masuk ke akun lokal' })).toBeVisible()
   await expect(reopened.locator('body')).not.toContainText(fields.username)
   expect(await readRecords(reopened)).toEqual(records)
   expect(unexpected).toEqual([])
@@ -164,16 +125,7 @@ test('gagal menulis di IndexedDB bisa dicoba lagi tanpa menyisakan akun', async 
   await openForm(page)
   const before = await readRecords(page)
   await fill(page, { ...fields, password: 'Ab#1!2', confirmation: 'Ab#1!2' })
-  await page.evaluate(() => {
-    const original = IDBObjectStore.prototype.add
-    IDBObjectStore.prototype.add = function (value, key) {
-      if (this.name === 'audit_logs') {
-        IDBObjectStore.prototype.add = original
-        throw new DOMException('Simulasi kapasitas', 'QuotaExceededError')
-      }
-      return original.call(this, value, key)
-    }
-  })
+  await failNextAudit(page)
   await submit(page)
   await expect(page.getByRole('alert')).toBeFocused()
   expect(await readRecords(page)).toEqual(before)
