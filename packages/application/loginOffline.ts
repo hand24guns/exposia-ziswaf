@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { RoleName, UUID } from '../domain'
-import { roleNameSchema, uuidSchema } from '../validation'
+import { localUserSchema } from '../validation/offlineSettings'
 import { registrationSchema } from '../validation/registration'
 
 const loginSchema = z.strictObject({
@@ -8,17 +8,8 @@ const loginSchema = z.strictObject({
   password: z.string().min(1, 'Isi kata sandi.'),
 })
 
-// Semua peran aktif boleh masuk. Izin operasional akan diatur tersendiri.
-export const activeUserSchema = z
-  .object({
-    id: uuidSchema,
-    username: registrationSchema.shape.username,
-    username_key: z.string(),
-    full_name: z.string().trim().min(1),
-    role: roleNameSchema,
-    is_active: z.literal(true),
-  })
-  .refine((user) => user.username.toLowerCase() === user.username_key)
+// Masuk tetap tersedia untuk setiap akun aktif, terlepas dari izin operasionalnya.
+export const activeUserSchema = localUserSchema.refine((user) => user.is_active)
 
 export interface OfflineSession {
   installationId: UUID
@@ -27,6 +18,7 @@ export interface OfflineSession {
   userId: UUID
   fullName: string
   role: RoleName
+  accessRevision?: UUID
 }
 
 export type LoginForm = z.input<typeof loginSchema>
