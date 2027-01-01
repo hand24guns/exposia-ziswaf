@@ -39,17 +39,28 @@ Gunakan `npm run build:offline` lalu `npm run preview:offline`. Buka [edisi Offl
 3. Aktifkan mode pesawat dan matikan Wi-Fi. Buka lagi dari ikon, pastikan halaman tampil, lalu pilih **Muat ulang**.
 4. Jika persiapan gagal, hubungkan perangkat ke internet, periksa ruang penyimpanan, lalu pilih **Coba lagi**.
 
-Hanya `apps/offline` yang menghasilkan manifest dan Service Worker. Vite menyusun daftar aset lokal saat build. Workbox menyimpan aset per revisi dalam cache `amilin-offline-shell` dan memperbaruinya saat versi baru terpasang. Pada Tahap 3.3 status siap memerlukan cache lengkap dan database lokal yang valid. Pratinjau HTTPS Tahap 3.1–3.2 hanya memeriksa cache. Registrasi dan pencatatan belum tersedia pada kedua versi.
+Hanya `apps/offline` yang menghasilkan manifest dan Service Worker. Vite menyusun daftar aset lokal saat build. Workbox menyimpan aset per revisi dalam cache `amilin-offline-shell` dan memperbaruinya saat versi baru terpasang. Sejak Tahap 3.3 status siap memerlukan cache lengkap dan database lokal yang valid. Pratinjau HTTPS masih memakai Tahap 3.1–3.2 dan hanya memeriksa cache.
+
+### Menguji registrasi awal Offline
+
+Gunakan data contoh dan profil browser uji tersendiri. Satu instalasi hanya dapat didaftarkan sekali. Profil atau origin lain dapat memiliki penyimpanan yang berbeda. Tidak ada reset di aplikasi.
+
+1. Buka [Offline lokal](http://localhost:4174/), tunggu status siap, lalu matikan jaringan. Pilih **Daftar**. Muat ulang `/daftar` untuk memeriksa akses tanpa internet.
+2. Isi nama masjid atau lembaga dan alamat. Nomor telepon atau WhatsApp opsional. Isi nama lengkap Superadmin dan username tanpa spasi. Ketik kata sandi dua kali. Gunakan minimal 6 karakter, termasuk huruf besar, huruf kecil dan angka. Simbol boleh dipakai.
+3. Pilih **Daftar sekarang** dan pastikan muncul **Pendaftaran berhasil**. Buka ulang aplikasi. Status **Akun lokal sudah terdaftar** menggantikan formulir, termasuk saat membuka `/daftar` langsung. Login dan sesi lokal menunggu Tahap 3.5.
+4. Periksa satu baris di masing-masing tabel `settings`, `users`, `local_credentials` dan `audit_logs`. Hanya `local_credentials` memuat hasil derivasi kata sandi. Kecualikan seluruh tabel ini dari cadangan JSON. Jangan membagikan isinya.
+
+Jika data lama terdeteksi tanpa identitas organisasi yang lengkap, aplikasi mengunci pendaftaran. Pertahankan data situs. Periksa versi aplikasi dan penyimpanan sebelum mencoba lagi.
 
 ### Memeriksa database Offline
 
-Gunakan profil browser uji tersendiri dan build lokal pada port 4174. Di DevTools, buka **Application → IndexedDB → exposia-ziswaf-offline**. Periksa sembilan tabel. Saat pertama dibuka, hanya `app_meta` yang berisi data. Pastikan `installation_id` tidak berubah saat dimuat ulang tanpa jaringan dan `schema_version` bernilai 2. Landing dan Online tidak membuat database ini.
+Gunakan profil browser uji tersendiri dan build lokal pada port 4174. Di DevTools, buka **Application → IndexedDB → exposia-ziswaf-offline**. Periksa sepuluh tabel. Saat pertama dibuka, hanya `app_meta` yang berisi data. Pastikan `installation_id` tidak berubah saat dimuat ulang tanpa jaringan dan `schema_version` bernilai 3. Landing dan Online tidak membuat database ini.
 
 Jika migrasi menunggu, tutup tab ZISWAF lain. Jika database tidak dapat dibuka, periksa izin penyimpanan dan ruang kosong, lalu muat ulang. Jangan menghapus data situs. Penolakan izin penyimpanan persisten tidak memblokir IndexedDB. Data dapat hilang jika browser membebaskan ruang, data situs dihapus, atau perangkat rusak.
 
-Jalankan `npm test -- adapters/offline/database` untuk menguji pembuatan database, migrasi dan pembatalan perubahan saat terjadi kesalahan. Versi 1 hanya digunakan sebagai dasar migrasi internal. Untuk perubahan skema, tambahkan versi baru, perbarui pemeriksaan versi native dan uji data lama serta instalasi baru sesuai Bagian 8.5 dokumen arsitektur.
+Jalankan `npm test -- adapters/offline/database` untuk menguji pembuatan database, migrasi dan pembatalan perubahan saat terjadi kesalahan. Versi 1 hanya digunakan sebagai dasar migrasi internal. Untuk perubahan skema, tambahkan versi baru, perbarui pemeriksaan versi native dan uji data lama serta instalasi baru sesuai Bagian 8.5 dan 8.6 dokumen arsitektur.
 
-Untuk Cloudflare, unggah **isi** direktori hasil build sesuai Worker. Pastikan halaman utama, `/sw.js`, `/manifest.webmanifest` dan ikon dilayani dari akar domain Offline. Jangan mengalihkan permintaan aset yang hilang ke halaman HTML. Pertahankan akses langsung ke `/login` pada landing. Uji kembali akses dari ikon setelah pembaruan.
+Untuk Cloudflare, unggah **isi** direktori hasil build sesuai Worker. Pastikan halaman utama, `/sw.js`, `/manifest.webmanifest` dan ikon dilayani dari akar domain Offline. Jangan mengalihkan permintaan aset yang hilang ke halaman HTML. Saat deployment registrasi disetujui, periksa akses langsung ke `/daftar` pada Offline dan `/login` pada landing. Uji kembali akses dari ikon setelah pembaruan.
 
 ## Pemeriksaan
 
@@ -69,5 +80,7 @@ npm run test:browser
 - `packages/shared-ui/` memuat kerangka Vue, Bootstrap, dan fungsi pemasangan router serta Pinia. Setiap pemanggilan membuat instans baru.
 - `packages/domain/` menyimpan tipe serta daftar nilai yang disetujui. Modul ini independen dari browser dan penyimpanan.
 - `packages/validation/` menggunakan Zod untuk memeriksa nilai yang masuk. Uji unit berada di sebelah skema.
-- `adapters/offline/database/` mengelola Dexie, migrasi dan permintaan penyimpanan persisten. Komponen Vue membaca status melalui modul aplikasi.
+- `packages/application/` memvalidasi permintaan registrasi dan menyiapkan data organisasi, akun pertama dan audit.
+- `adapters/offline/auth/` menjalankan derivasi kata sandi dengan Web Crypto.
+- `adapters/offline/database/` mengelola Dexie, migrasi, registrasi atomik dan permintaan penyimpanan persisten. Komponen Vue membaca status melalui modul aplikasi.
 - `tests/` berisi pemeriksaan lintas aplikasi pada hasil build, termasuk IndexedDB di Chromium.
