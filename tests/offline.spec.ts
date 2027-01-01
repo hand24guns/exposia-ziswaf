@@ -2,6 +2,24 @@ import { expect, test, type Page } from '@playwright/test'
 
 const root = 'http://localhost:4174/'
 const ready = 'Siap digunakan tanpa internet'
+const databaseName = 'exposia-ziswaf-offline'
+
+async function installation(page: Page) {
+  return page.evaluate(async (name) => {
+    return new Promise<{ installation_id: string; schema_version: number }[]>((resolve, reject) => {
+      const request = indexedDB.open(name)
+      request.onupgradeneeded = () => request.transaction?.abort()
+      request.onerror = () => reject(request.error)
+      request.onsuccess = () => {
+        const db = request.result
+        const query = db.transaction('app_meta').objectStore('app_meta').getAll()
+        query.onsuccess = () => resolve(query.result)
+        query.onerror = () => reject(query.error)
+        db.close()
+      }
+    })
+  }, databaseName)
+}
 
 async function openOffline(page: Page) {
   await page.goto(root)
@@ -45,6 +63,7 @@ test('manifest, ikon dan scope instalasi hanya untuk Offline', async ({ page, re
   for (const port of [4173, 4175]) {
     await page.goto('http://localhost:' + port + '/')
     await expect(page.locator('link[rel=manifest]')).toHaveCount(0)
+    expect(await page.evaluate(() => indexedDB.databases())).toEqual([])
     expect(
       await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length),
     ).toBe(0)
@@ -57,6 +76,10 @@ test('buka di tab baru dan muat ulang sesudah jaringan diputus', async ({ page, 
     if (!req.url().startsWith(root) || req.method() !== 'GET') unexpected.push(req.url())
   })
   await openOffline(page)
+  const before = await installation(page)
+  expect(before).toEqual([
+    { installation_id: expect.stringMatching(/^[a-f0-9-]{36}$/), schema_version: 3 },
+  ])
   await page.close()
   await context.setOffline(true)
   const fresh = await context.newPage()
@@ -80,20 +103,29 @@ test('buka di tab baru dan muat ulang sesudah jaringan diputus', async ({ page, 
       ),
     ),
   }))
-  expect(info).toEqual({ images: true, db: [], fits: true, localRequests: [true, true, true] })
+  expect(info).toEqual({
+    images: true,
+    db: [{ name: databaseName, version: 30 }],
+    fits: true,
+    localRequests: [true, true, true],
+  })
+  expect(await installation(fresh)).toEqual(before)
   expect(unexpected).toEqual([])
 })
 
 test('cache parsial tidak diberi status siap dan dapat diperbaiki', async ({ page }) => {
   await openOffline(page)
+  const before = await installation(page)
   await page.evaluate(async () => {
     const cache = await caches.open('amilin-offline-shell')
     await cache.delete('/maskable-512.png', { ignoreSearch: true })
   })
   await page.reload()
   await expect(page.getByRole('status')).toContainText('Persiapan belum selesai')
+  await expect(page.getByRole('link', { name: 'Daftar' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Coba lagi' }).click()
   await expect(page.getByRole('status')).toHaveText(ready)
+  expect(await installation(page)).toEqual(before)
   expect(
     await page.evaluate(
       async () => !!(await caches.match('/maskable-512.png', { ignoreSearch: true })),
@@ -140,4 +172,111 @@ test('jika penyimpanan tidak didukung, jangan menawarkan pemasangan', async ({ p
   await page.goto(root)
   await expect(page.getByRole('status')).toContainText('izinkan penyimpanan situs')
   await expect(page.getByRole('button', { name: 'Pasang aplikasi' })).toHaveCount(0)
+})
+
+test('penolakan penyimpanan persisten tidak menghalangi akses ke database', async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.storage.persisted = async () => false
+    navigator.storage.persist = async () => false
+  })
+  await openOffline(page)
+  await expect(page.getByText(/Browser juga bisa menghapus data/)).toBeVisible()
+  expect(await installation(page)).toHaveLength(1)
+})
+
+test('jika IndexedDB diblokir, jangan tampilkan status siap meski cache lengkap', async ({
+  page,
+}) => {
+  await openOffline(page)
+  const before = await installation(page)
+  const blockDatabase = await page.addInitScript(() => {
+    Object.defineProperty(window, 'indexedDB', {
+      get() {
+        throw new DOMException('Diblokir', 'SecurityError')
+      },
+      configurable: true,
+    })
+  })
+  await page.reload()
+  await expect(page.getByRole('status')).toContainText('Penyimpanan lokal tidak bisa dibuka')
+  await expect(page.getByRole('link', { name: 'Daftar' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Pasang aplikasi' })).toHaveCount(0)
+  await blockDatabase.dispose()
+  await page.getByRole('button', { name: 'Muat ulang' }).click()
+  await expect(page.getByRole('status')).toHaveText(ready)
+  expect(await installation(page)).toEqual(before)
+})
+
+test('menunggu tab lama ditutup lalu memigrasikan data secara otomatis', async ({
+  page,
+  context,
+}) => {
+  const old = await context.newPage()
+  await old.route(root + 'fixture', (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<title>Test</title>' }),
+  )
+  await old.goto(root + 'fixture')
+  const id = crypto.randomUUID()
+  const connection = await old.evaluateHandle(
+    ({ name, id }) =>
+      new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open(name, 10)
+        request.onerror = () => reject(request.error)
+        request.onupgradeneeded = () => {
+          const db = request.result
+          for (const store of [
+            'users',
+            'parties',
+            'categories',
+            'transactions',
+            'transaction_items',
+            'recipient_groups',
+            'settings',
+            'audit_logs',
+          ]) {
+            db.createObjectStore(store, { keyPath: 'id' })
+          }
+          db.createObjectStore('app_meta', { keyPath: 'installation_id' }).add({
+            installation_id: id,
+            schema_version: 1,
+          })
+        }
+        request.onsuccess = () => resolve(request.result)
+      }),
+    { name: databaseName, id },
+  )
+  await page.goto(root)
+  await expect(page.getByRole('status')).toContainText('Tutup tab')
+  await expect(page.getByRole('link', { name: 'Daftar' })).toHaveCount(0)
+  await connection.evaluate((db) => db.close())
+  await old.close()
+  await expect(page.getByRole('status')).toHaveText(ready)
+  expect(await installation(page)).toEqual([{ installation_id: id, schema_version: 3 }])
+})
+
+test('aplikasi lama tidak membuka atau mengubah versi database yang lebih baru', async ({
+  page,
+}) => {
+  await openOffline(page)
+  const before = await installation(page)
+  await page.evaluate(
+    (name) =>
+      new Promise<void>((resolve, reject) => {
+        const upgrade = indexedDB.open(name, 40)
+        upgrade.onupgradeneeded = () => upgrade.result.createObjectStore('future')
+        upgrade.onsuccess = () => {
+          upgrade.result.close()
+          resolve()
+        }
+        upgrade.onerror = () => reject(upgrade.error)
+      }),
+    databaseName,
+  )
+  await page.reload()
+  await expect(page.getByRole('status')).toContainText('Data lokal tidak cocok')
+  await expect(page.getByRole('link', { name: 'Daftar' })).toHaveCount(0)
+  expect(await page.evaluate(() => indexedDB.databases())).toEqual([
+    { name: databaseName, version: 40 },
+  ])
+  expect(await installation(page)).toEqual(before)
 })

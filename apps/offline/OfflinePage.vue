@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { ref, useTemplateRef } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { guides } from '../../packages/shared-ui/installation'
 import { busy, canInstall, connected, installed, install, prepare, state } from './pwa'
+import { persistent, registration, justRegistered } from './storage'
+import RegistrationForm from './RegistrationForm.vue'
 import MosqueHorizon from './MosqueHorizon.vue'
 import download from 'bootstrap-icons/icons/download.svg'
 import reload from 'bootstrap-icons/icons/arrow-clockwise.svg'
@@ -12,6 +15,27 @@ import success from 'bootstrap-icons/icons/check-circle-fill.svg'
 import alert from 'bootstrap-icons/icons/exclamation-circle-fill.svg'
 
 const help = useTemplateRef('help')
+const heading = useTemplateRef('heading')
+const router = useRouter()
+const route = useRoute()
+const ready = computed(() => state.value === 'ready' || state.value === 'dev')
+const canRegister = computed(() => ready.value && registration.value?.state === 'empty')
+// Tampilan formulir dilepas begitu status berubah, jadi halaman induk yang mengatur navigasi.
+watch(
+  [() => route.name, () => registration.value?.state],
+  ([name, status]) => {
+    if (name === 'register' && status && status !== 'empty') void backToStart()
+  },
+  { immediate: true },
+)
+
+async function backToStart() {
+  await router.replace('/')
+  await nextTick()
+  heading.value?.focus()
+  window.scrollTo(0, 0)
+}
+
 const origin = location.origin
 const ios =
   /iPad|iPhone|iPod/.test(navigator.userAgent) ||
@@ -25,7 +49,7 @@ const steps = [
     'Aktifkan mode pesawat',
     'Tunggu sampai aplikasi siap, lalu tutup aplikasi dan matikan juga Wi-Fi.',
   ],
-  ['Buka kembali', 'Ketuk ikon ZISWAF. Jika halaman ini muncul, uji berhasil.'],
+  ['Buka kembali', 'Ketuk ikon ZISWAF. Pastikan status siap muncul lagi tanpa internet.'],
 ]
 function showGuide() {
   help.value?.showModal()
@@ -36,7 +60,8 @@ function refresh() {
 </script>
 
 <template>
-  <div class="offline">
+  <RegistrationForm v-if="canRegister && route.name === 'register'" @cancel="backToStart" />
+  <div v-else class="offline">
     <section class="hero" aria-labelledby="title">
       <div class="copy">
         <p class="network">
@@ -44,21 +69,49 @@ function refresh() {
             connected ? 'Jaringan tersedia' : 'Tanpa jaringan'
           }}
         </p>
-        <h1 id="title">Edisi <em>Offline</em></h1>
-        <p v-if="!connected && state === 'ready'">
+        <h1 id="title" ref="heading" tabindex="-1">Edisi <em>Offline</em></h1>
+        <p v-if="state === 'incompatible' || state === 'storage-error' || state === 'blocked'">
+          Periksa penyimpanan di perangkat ini sebelum melanjutkan.
+        </p>
+        <p v-else-if="ready && registration?.state === 'registered'" aria-live="polite">
+          <strong>{{
+            justRegistered ? 'Pendaftaran berhasil.' : 'Akun lokal sudah terdaftar.'
+          }}</strong>
+          Identitas organisasi dan akun Superadmin tersimpan di sini. Login belum tersedia pada
+          pratinjau ini.
+        </p>
+        <p v-else-if="ready && registration?.state === 'incomplete'">
+          Data lokal tidak lengkap. Pendaftaran dikunci untuk melindungi data yang ada. Jangan hapus
+          data situs.
+        </p>
+        <p v-else-if="canRegister && installed">
+          Daftarkan masjid atau lembaga dan buat akun pertama di perangkat ini.
+        </p>
+        <p v-else-if="!connected && state === 'ready'">
           Aplikasi dapat dibuka tanpa internet di perangkat ini.
         </p>
         <p v-else-if="installed">Buka ZISWAF langsung dari ikon aplikasi di perangkat ini.</p>
-        <p v-else>Pasang ZISWAF di perangkat ini agar bisa dibuka tanpa internet.</p>
+        <p v-else>Pasang ZISWAF, lalu buka dari ikon aplikasi untuk mendaftar.</p>
         <div v-if="state === 'error'" class="actions">
           <button class="primary" type="button" @click="prepare(true)">
             <img :src="reload" alt="" width="20" height="20" />Coba lagi
           </button>
         </div>
-        <div v-else-if="state !== 'unsupported' && state !== 'dev'" class="actions">
+        <div v-else-if="state === 'storage-error' || state === 'incompatible'" class="actions">
+          <button class="primary" type="button" @click="refresh">
+            <img :src="reload" alt="" width="20" height="20" />Muat ulang
+          </button>
+        </div>
+        <div v-else-if="ready || state === 'checking'" class="actions">
+          <RouterLink
+            v-if="canRegister && (installed || !connected)"
+            class="action-link primary"
+            to="/daftar"
+            >Daftar</RouterLink
+          >
           <button
             v-if="installed || !connected"
-            class="primary"
+            :class="canRegister ? 'manual' : 'primary'"
             type="button"
             :disabled="state !== 'ready'"
             @click="refresh"
@@ -75,6 +128,9 @@ function refresh() {
               <img :src="download" alt="" width="19" height="19" />
               {{ canInstall ? 'Pasang aplikasi' : 'Cara memasang' }}
             </button>
+            <RouterLink v-if="canRegister" class="action-link secondary" to="/daftar"
+              >Daftar</RouterLink
+            >
             <button v-if="canInstall" type="button" class="manual" @click="showGuide">
               Panduan
             </button>
@@ -85,7 +141,7 @@ function refresh() {
     </section>
     <div
       class="status"
-      :class="{ warn: state === 'error' || state === 'unsupported' }"
+      :class="{ warn: !['ready', 'checking', 'dev'].includes(state) }"
       role="status"
       aria-live="polite"
     >
@@ -96,19 +152,32 @@ function refresh() {
       ></span>
       <img v-else :src="state === 'ready' ? success : alert" width="21" height="21" alt="" />
       <span v-if="state === 'ready'">Siap digunakan tanpa internet</span>
-      <span v-else-if="state === 'checking'"
-        >Menyiapkan aplikasi. Tetap terhubung ke internet.</span
-      >
+      <span v-else-if="state === 'checking'">Memeriksa aplikasi dan penyimpanan lokal…</span>
       <span v-else-if="state === 'dev'"
         >Untuk menguji pemasangan, gunakan hasil build Offline.</span
       >
       <span v-else-if="state === 'unsupported'"
         >Buka halaman ini melalui HTTPS di Chrome atau Safari, lalu izinkan penyimpanan situs.</span
       >
-      <span v-else
-        >Persiapan belum selesai. Periksa koneksi dan ruang penyimpanan, lalu coba lagi.</span
-      >
+      <span v-else-if="state === 'blocked'">
+        Tutup tab atau jendela ZISWAF lain di perangkat ini. Pembaruan akan berlanjut otomatis.
+      </span>
+      <span v-else-if="state === 'incompatible'">
+        Data lokal tidak cocok dengan versi aplikasi ini. Buka versi terbaru dan muat ulang. Jangan
+        hapus data situs.
+      </span>
+      <span v-else-if="state === 'storage-error'">
+        Penyimpanan lokal tidak bisa dibuka. Periksa izin penyimpanan situs dan ruang kosong, lalu
+        muat ulang. Jangan hapus data situs.
+      </span>
+      <span v-else>
+        Persiapan belum selesai. Periksa koneksi dan ruang penyimpanan, lalu coba lagi.
+      </span>
     </div>
+    <p v-if="state === 'ready' || state === 'dev'" class="storage-note">
+      Penyimpanan lokal siap. Data bisa hilang jika data situs dihapus atau perangkat rusak.
+      <span v-if="persistent === false">Browser juga bisa menghapus data saat ruang menipis.</span>
+    </p>
     <section class="instructions" aria-labelledby="test-title">
       <h2 id="test-title">Uji tanpa internet</h2>
       <ol>
@@ -122,8 +191,7 @@ function refresh() {
       </ol>
     </section>
     <footer>
-      <span>Pratinjau pemasangan. Login dan pencatatan belum tersedia.</span
-      ><span>{{ origin }}</span>
+      <span>Pratinjau Offline. Login dan pencatatan belum tersedia.</span><span>{{ origin }}</span>
     </footer>
     <dialog ref="help" aria-labelledby="guide-title">
       <div class="d-flex justify-content-between align-items-center gap-2">
@@ -190,7 +258,8 @@ function refresh() {
 .network,
 .actions,
 .status,
-button {
+button,
+.action-link {
   display: flex;
   align-items: center;
   gap: 0.65rem;
@@ -232,7 +301,8 @@ em {
   right: 0;
   z-index: -1;
 }
-button {
+button,
+.action-link {
   border: none;
   background: transparent;
   color: inherit;
@@ -248,6 +318,23 @@ summary:focus-visible {
   outline: 3px solid #cf8e29;
   outline-offset: 3px;
 }
+.action-link {
+  text-decoration: none;
+}
+.secondary {
+  box-shadow: inset 0 0 0 1px #b2d4c9;
+  padding-inline: 1.45rem;
+}
+.secondary:hover {
+  background: #ffffff15;
+}
+.actions {
+  flex-wrap: wrap;
+}
+h1:focus {
+  outline: none;
+}
+.hero .action-link:focus-visible,
 .hero button:focus-visible {
   outline-color: white;
 }
@@ -259,7 +346,8 @@ button:disabled {
   color: #083f37;
   padding: 0.85rem 1.35rem;
 }
-.primary:enabled:hover {
+.primary:enabled:hover,
+.action-link.primary:hover {
   background: #ffe5b7;
 }
 .manual {
@@ -285,6 +373,12 @@ button:disabled {
 }
 .warn img {
   filter: none;
+}
+.storage-note {
+  max-width: 52rem;
+  color: #46605c;
+  font-size: 0.92rem;
+  margin: 0.45rem 0 0 calc(21px + 0.65rem);
 }
 .instructions {
   border: 1px solid var(--line);
@@ -409,7 +503,7 @@ dialog small {
   }
   .actions {
     flex-wrap: wrap;
-    gap: 0.25rem;
+    gap: 0.55rem;
   }
   .primary {
     font-size: 0.95rem;

@@ -1,4 +1,5 @@
 import { computed, ref, shallowRef } from 'vue'
+import { prepareStorage, storageState } from './storage'
 
 interface InstallPrompt extends Event {
   prompt(): Promise<{ outcome: 'accepted' | 'dismissed' }>
@@ -14,7 +15,13 @@ export const connected = ref(navigator.onLine)
 export const installed = ref(display.matches || device.standalone === true)
 export const busy = ref(false)
 export const canInstall = computed(() => !!prompt.value || typeof device.install === 'function')
-export const state = ref<'checking' | 'ready' | 'error' | 'unsupported' | 'dev'>('checking')
+const shellState = ref<'checking' | 'ready' | 'error' | 'unsupported' | 'dev'>('checking')
+
+// Berkas yang lengkap belum menjamin database lokal bisa dibuka.
+export const state = computed(() => {
+  if (shellState.value === 'unsupported' || shellState.value === 'error') return shellState.value
+  return storageState.value === 'ready' ? shellState.value : storageState.value
+})
 
 function markInstalled() {
   installed.value = true
@@ -65,7 +72,7 @@ function finish(result: 'error' | 'ready') {
   clearTimeout(timeout)
   pending?.close()
   pending = undefined
-  state.value = result
+  shellState.value = result
 }
 
 function verify(repair = false) {
@@ -82,14 +89,14 @@ function verify(repair = false) {
 
 export async function prepare(repair = false) {
   if (import.meta.env.DEV) {
-    state.value = 'dev'
+    shellState.value = 'dev'
     return
   }
   if (!window.isSecureContext || !('serviceWorker' in navigator) || !('caches' in window)) {
-    state.value = 'unsupported'
+    shellState.value = 'unsupported'
     return
   }
-  state.value = 'checking'
+  shellState.value = 'checking'
   clearTimeout(timeout)
   timeout = window.setTimeout(() => finish('error'), 25000)
   try {
@@ -103,9 +110,9 @@ export async function prepare(repair = false) {
     worker?.addEventListener('statechange', () => {
       if (worker.state === 'redundant' && !navigator.serviceWorker.controller) finish('error')
     })
-    if (state.value === 'checking' && !pending) verify(repair)
+    if (shellState.value === 'checking' && !pending) verify(repair)
   } catch {
-    if (!pending && state.value === 'checking') finish('error')
+    if (!pending && shellState.value === 'checking') finish('error')
   }
 }
 
@@ -113,3 +120,4 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('controllerchange', () => verify())
 }
 void prepare()
+if (shellState.value !== 'unsupported') void prepareStorage()
