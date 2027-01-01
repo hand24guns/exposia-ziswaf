@@ -1,0 +1,384 @@
+body:has(.settings-dialog[open]) {
+  overflow: hidden;
+}
+.settings-dialog {
+  color: #093f37;
+  margin: auto;
+  border: 0;
+  border-radius: 1.4rem;
+  width: min(55rem, 94vw);
+  max-width: none;
+  max-height: 92dvh;
+  padding: 0;
+  overflow-wrap: anywhere;
+  background: white;
+  --space: clamp(1rem, 3.6vw, 2.25rem);
+  --line: #dae7df;
+  --soft: #e9f4ee;
+  --muted: #536c65;
+  --green-icon: brightness(0) saturate(100%) invert(31%) sepia(20%) saturate(1500%)
+    hue-rotate(118deg);
+}
+.settings-dialog::backdrop {
+  background: #002e27aa;
+}
+.settings-dialog
+  :is(
+    button,
+    nav,
+    .list-title,
+    .settings-header,
+    .person,
+    .user-list li,
+    .form-actions,
+    .feedback,
+    .permission-note,
+    .toggle
+  ) {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+.settings-dialog button {
+  justify-content: center;
+  min-height: 46px;
+  border: none;
+  border-radius: 0.7rem;
+  background: var(--soft);
+  color: var(--brand);
+  font-size: 0.94rem;
+  padding: 0.6rem 1rem;
+  font-weight: 650;
+}
+.settings-dialog button:enabled:hover {
+  background: #d9eee4;
+}
+.settings-dialog button:disabled {
+  opacity: 0.7;
+}
+.settings-dialog :is(button, input, select, textarea):focus-visible {
+  outline: 3px solid #bd7e1d;
+  outline-offset: 2px;
+}
+.settings-dialog :is(h3, [tabindex='-1']):focus {
+  outline: none;
+}
+.settings-dialog .primary {
+  background: var(--brand);
+  color: white;
+}
+.settings-dialog .primary:enabled:hover {
+  background: #004c40;
+}
+.settings-dialog img {
+  flex: none;
+  filter: var(--green-icon);
+}
+.settings-dialog :is(.primary, header) img {
+  filter: brightness(0) invert(1);
+}
+.settings-dialog .settings-header {
+  justify-content: space-between;
+  padding: 1.2rem var(--space);
+  background:
+    linear-gradient(105deg, #073e39, #07584ceb),
+    url('../../landing/motif.svg') 0 0 / 78px;
+  color: white;
+}
+.settings-dialog .settings-header button {
+  background: #ffffff17;
+  padding: 0.8rem;
+}
+.settings-dialog .settings-header button:hover:enabled {
+  background: #ffffff29;
+}
+.settings-dialog .settings-header p {
+  color: #ffda97;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  font-weight: 700;
+  text-transform: uppercase;
+  margin: 0 0 0.2rem;
+}
+.settings-dialog :is(h2, h3) {
+  font-weight: 700;
+  margin: 0;
+  letter-spacing: -0.035em;
+}
+.settings-dialog h2 {
+  font-size: clamp(1.5rem, 3vw, 1.9rem);
+}
+.settings-dialog h3 {
+  font-size: clamp(1.25rem, 2.4vw, 1.48rem);
+}
+.settings-dialog nav {
+  border-bottom: 1px solid var(--line);
+  padding-inline: var(--space);
+  gap: clamp(0.4rem, 3vw, 2rem);
+}
+.settings-dialog nav button {
+  background: white;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  padding: 0.95rem 0.25rem 0.8rem;
+  color: var(--muted);
+}
+.settings-dialog nav button[aria-pressed='true'] {
+  color: var(--brand);
+  border-bottom-color: var(--brand);
+}
+.settings-dialog nav button[aria-pressed='false'] img {
+  filter: none;
+  opacity: 0.55;
+}
+.settings-content {
+  padding: var(--space);
+  min-height: 19rem;
+}
+.settings-content :is(h3 + p, small, .permission-note p) {
+  color: var(--muted);
+  font-size: 0.91rem;
+  margin: 0.35rem 0 0;
+  display: block;
+}
+.settings-dialog .list-title {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.settings-dialog .user-list {
+  list-style: none;
+  margin: 1.4rem 0 0;
+  padding: 0;
+}
+.settings-dialog .user-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(8rem, 22%) 5rem auto;
+  border-top: 1px solid var(--line);
+  padding: 0.85rem 0;
+  font-size: 0.93rem;
+}
+.settings-dialog .initial {
+  border-radius: 50%;
+  flex: 0 0 2.55rem;
+  line-height: 2.55rem;
+  font-weight: 700;
+  font-size: 1.08rem;
+  text-align: center;
+  background: var(--soft);
+  color: var(--brand);
+}
+.settings-dialog .person small {
+  margin: 0;
+  font-size: 0.88rem;
+}
+.settings-dialog .person span {
+  font-weight: 500;
+}
+.settings-dialog .badge-state {
+  font-size: 0.78rem;
+  font-weight: 650;
+  padding: 0.23rem 0.65rem;
+  border-radius: 2rem;
+  justify-self: start;
+  background: var(--soft);
+  color: var(--brand);
+}
+.settings-dialog .inactive {
+  background: #f3ede7;
+  color: #794315;
+}
+.settings-dialog .edit-user {
+  background: white;
+}
+.settings-dialog .settings-fields,
+.settings-dialog .password-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.2rem;
+}
+.settings-dialog .settings-fields {
+  margin: 1.4rem 0 0;
+}
+.settings-dialog .wide {
+  grid-column: 1 / -1;
+}
+.settings-dialog label {
+  font-size: 0.94rem;
+  font-weight: 620;
+  margin: 0 0 0.38rem;
+}
+.settings-dialog :is(.form-control, .form-select) {
+  background-color: white;
+  color: inherit;
+  border-color: #aec7bc;
+  min-height: 46px;
+  border-radius: 0.7rem;
+  padding-left: 0.85rem;
+}
+.settings-dialog :is(input:read-only:not([type='checkbox']), select:disabled) {
+  background: #f3f6f4;
+  color: var(--muted);
+}
+.settings-dialog .toggle {
+  min-height: 46px;
+  margin: 1.8rem 0 0;
+}
+.settings-dialog .form-check-input {
+  border-color: #819f93;
+  width: 1.35rem;
+  height: 1.35rem;
+  margin: 0;
+  cursor: pointer;
+  background-color: white;
+}
+.settings-dialog .form-check-input:checked {
+  background-color: var(--brand);
+  border-color: var(--brand);
+}
+.settings-dialog .form-check-input:disabled {
+  cursor: default;
+}
+.settings-dialog .permissions {
+  table-layout: fixed;
+  width: 100%;
+  margin-top: 1.3rem;
+  text-align: center;
+  font-size: 0.93rem;
+}
+.settings-dialog .permissions tr {
+  border-bottom: 1px solid var(--line);
+}
+.settings-dialog .permissions th {
+  font-weight: 600;
+  padding: 0.55rem 0.25rem;
+}
+.settings-dialog .permissions th:first-child {
+  width: 35%;
+  text-align: left;
+  padding-left: 0.75rem;
+}
+.settings-dialog .permissions thead {
+  background: #eff6f2;
+  color: #355951;
+  font-size: 0.86rem;
+}
+.settings-dialog .permissions label {
+  display: grid;
+  place-items: center;
+  min-height: 46px;
+  cursor: pointer;
+  margin: 0;
+}
+.settings-dialog .permission-note {
+  margin-top: 1rem;
+  align-items: flex-start;
+}
+.settings-dialog .permission-note p {
+  margin: 0;
+  font-size: 0.87rem;
+}
+.settings-dialog .form-actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-top: 1.4rem;
+  gap: 0.85rem;
+}
+.settings-dialog .form-actions small {
+  margin: 0 auto 0 0;
+}
+.settings-dialog .feedback,
+.settings-dialog .caution {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  border-radius: 0.7rem;
+  background: var(--soft);
+  font-size: 0.92rem;
+}
+.settings-dialog .feedback {
+  margin-bottom: 1.15rem;
+}
+.settings-dialog .caution {
+  background: #fff3d9;
+  color: #6d4412;
+}
+.settings-dialog .invalid,
+.settings-dialog .failed {
+  color: #9b2a16;
+}
+.settings-dialog .failed {
+  background: #fff0eb;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.settings-dialog [aria-invalid='true'] {
+  border-color: #b63f25;
+}
+@media (max-width: 680px) {
+  .settings-dialog {
+    width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+  .settings-dialog .settings-header {
+    padding-block: 1rem;
+  }
+  .settings-dialog nav {
+    padding-inline: 0.45rem;
+    gap: 0;
+  }
+  .settings-dialog nav button {
+    font-size: 0.85rem;
+    flex: 1;
+    flex-direction: column;
+    padding: 0.7rem 0;
+    gap: 0.35rem;
+  }
+  .settings-dialog .user-list li {
+    grid-template-columns: 1fr auto;
+    gap: 0.25rem 0.4rem;
+    padding: 1rem 0;
+  }
+  .settings-dialog .edit-user {
+    grid-area: 1 / 2;
+    padding-inline: 0.5rem;
+  }
+  .settings-dialog .user-role {
+    font-size: 0.86rem;
+    padding-left: 3.2rem;
+  }
+  .settings-dialog .badge-state {
+    justify-self: center;
+  }
+  .settings-dialog .settings-fields,
+  .settings-dialog .password-fields {
+    grid-template-columns: 1fr;
+    gap: 0.82rem;
+  }
+  .settings-dialog .toggle {
+    margin: 0;
+  }
+  .settings-dialog .fixed-rights {
+    display: none;
+  }
+  .settings-dialog .permissions {
+    font-size: 0.866rem;
+  }
+  .settings-dialog .permissions thead {
+    font-size: 0.8rem;
+  }
+  .settings-dialog .permissions th:first-child {
+    width: 43%;
+    padding-left: 0.35rem;
+  }
+  .settings-dialog .form-actions button {
+    flex: 1 0 auto;
+  }
+  .settings-dialog .form-actions small {
+    width: 100%;
+  }
+  .settings-dialog .list-title button {
+    width: 100%;
+  }
+}
