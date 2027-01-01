@@ -28,7 +28,9 @@ const shell = new PrecacheController({
 shell.precache(entries)
 registerRoute(new PrecacheRoute(shell, { cleanURLs: false }))
 registerRoute(
-  new NavigationRoute(shell.createHandlerBoundToURL('/'), { allowlist: [/^\/(?:\?.*)?$/] }),
+  new NavigationRoute(shell.createHandlerBoundToURL('/'), {
+    allowlist: [/^\/(?:daftar\/?)?(?:\?.*)?$/],
+  }),
 )
 void self.skipWaiting()
 clientsClaim()
