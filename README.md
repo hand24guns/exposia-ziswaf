@@ -39,16 +39,16 @@ Gunakan `npm run build:offline` lalu `npm run preview:offline`. Buka [edisi Offl
 3. Aktifkan mode pesawat dan matikan Wi-Fi. Buka lagi dari ikon, pastikan halaman tampil, lalu pilih **Muat ulang**.
 4. Jika persiapan gagal, hubungkan perangkat ke internet, periksa ruang penyimpanan, lalu pilih **Coba lagi**.
 
-Hanya `apps/offline` yang menghasilkan manifest dan Service Worker. Vite menyusun daftar aset lokal saat build. Workbox menyimpan aset per revisi dalam cache `amilin-offline-shell` dan memperbaruinya saat versi baru terpasang. Sejak Tahap 3.3 status siap memerlukan cache lengkap dan database lokal yang valid. Pratinjau HTTPS masih memakai Tahap 3.1–3.2 dan hanya memeriksa cache.
+Hanya `apps/offline` yang menghasilkan manifest dan Service Worker. Vite menyusun daftar aset lokal saat build. Workbox menyimpan aset per revisi dalam cache `amilin-offline-shell` dan memperbaruinya saat versi baru terpasang. Sejak Tahap 3.3 status siap memerlukan cache lengkap dan database lokal yang valid. Pratinjau HTTPS sudah mencakup Tahap 3.4. Jika tombol **Daftar** belum muncul pada instalasi kosong versi lama, buka aplikasi saat terhubung, tutup semua tab dan jendela ZISWAF, lalu buka kembali dari ikon. Jangan menghapus data situs.
 
 ### Menguji registrasi awal Offline
 
 Gunakan data contoh dan profil browser uji tersendiri. Satu instalasi hanya dapat didaftarkan sekali. Profil atau origin lain dapat memiliki penyimpanan yang berbeda. Tidak ada reset di aplikasi.
 
-1. Buka [Offline lokal](http://localhost:4174/), tunggu status siap, lalu matikan jaringan. Pilih **Daftar**. Muat ulang `/daftar` untuk memeriksa akses tanpa internet.
+1. Buka [Offline lokal](http://localhost:4174/) atau [pratinjau HTTPS](https://amilin-off.exposia.web.id/), tunggu status siap, lalu matikan jaringan. Pilih **Daftar**. Muat ulang `/daftar` untuk memeriksa akses tanpa internet.
 2. Isi nama masjid atau lembaga dan alamat. Nomor telepon atau WhatsApp opsional. Isi nama lengkap Superadmin dan username tanpa spasi. Ketik kata sandi dua kali. Gunakan minimal 6 karakter, termasuk huruf besar, huruf kecil dan angka. Simbol boleh dipakai.
 3. Pilih **Daftar sekarang** dan pastikan muncul **Pendaftaran berhasil**. Buka ulang aplikasi. Status **Akun lokal sudah terdaftar** menggantikan formulir, termasuk saat membuka `/daftar` langsung. Login dan sesi lokal menunggu Tahap 3.5.
-4. Periksa satu baris di masing-masing tabel `settings`, `users`, `local_credentials` dan `audit_logs`. Hanya `local_credentials` memuat hasil derivasi kata sandi. Kecualikan seluruh tabel ini dari cadangan JSON. Jangan membagikan isinya.
+4. Untuk uji lokal di DevTools, periksa satu baris di masing-masing tabel `settings`, `users`, `local_credentials` dan `audit_logs`. Hanya `local_credentials` memuat hasil derivasi kata sandi. Kecualikan seluruh tabel ini dari cadangan JSON. Jangan membagikan isinya.
 
 Jika data lama terdeteksi tanpa identitas organisasi yang lengkap, aplikasi mengunci pendaftaran. Pertahankan data situs. Periksa versi aplikasi dan penyimpanan sebelum mencoba lagi.
 
@@ -60,7 +60,11 @@ Jika migrasi menunggu, tutup tab ZISWAF lain. Jika database tidak dapat dibuka, 
 
 Jalankan `npm test -- adapters/offline/database` untuk menguji pembuatan database, migrasi dan pembatalan perubahan saat terjadi kesalahan. Versi 1 hanya digunakan sebagai dasar migrasi internal. Untuk perubahan skema, tambahkan versi baru, perbarui pemeriksaan versi native dan uji data lama serta instalasi baru sesuai Bagian 8.5 dan 8.6 dokumen arsitektur.
 
-Untuk Cloudflare, unggah **isi** direktori hasil build sesuai Worker. Pastikan halaman utama, `/sw.js`, `/manifest.webmanifest` dan ikon dilayani dari akar domain Offline. Jangan mengalihkan permintaan aset yang hilang ke halaman HTML. Saat deployment registrasi disetujui, periksa akses langsung ke `/daftar` pada Offline dan `/login` pada landing. Uji kembali akses dari ikon setelah pembaruan.
+### Menyiapkan pratinjau Offline di Cloudflare
+
+1. Setelah pengujian, salin **isi** `apps/offline/dist/` ke direktori paket kosong. Pertahankan struktur `assets/`, ikon dan `_headers`. Di akar paket, salin `index.html` menjadi `daftar.html` setiap kali membuat paket. Dengan begitu, `/daftar` bisa dibuka langsung sebelum Service Worker aktif.
+2. Kemas berkas di direktori tersebut menjadi ZIP tanpa folder pembungkus, lalu unggah ke Worker `amilin-offline`. Gunakan `/` untuk **Assets directory**, `auto-trailing-slash` untuk **HTML handling** dan `none` untuk **Not found handling**. Jangan mengalihkan permintaan aset yang hilang ke halaman HTML.
+3. Setelah deployment, periksa versi aktif dan trafik. Buka [halaman pendaftaran](https://amilin-off.exposia.web.id/daftar) di profil uji, muat ulang, lalu pilih **Kembali**. Pastikan status siap dan tautan **Daftar** tampil pada instalasi kosong. Uji pembaruan dan akses tanpa jaringan dari ikon aplikasi.
 
 ## Pemeriksaan
 
