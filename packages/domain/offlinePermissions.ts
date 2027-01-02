@@ -11,6 +11,7 @@ export const operationalPermissions = [
 const reservedPermissions = [
   'users.manage',
   'organization.manage',
+  'categories.manage',
   'permissions.manage',
   'backup.restore',
   'backup.merge',

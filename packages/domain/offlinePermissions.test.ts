@@ -25,6 +25,7 @@ it('memberi dua izin pencatatan kepada Staf dan kelima izin kepada Admin serta S
 it.each([
   'users.manage',
   'organization.manage',
+  'categories.manage',
   'permissions.manage',
   'backup.restore',
   'backup.merge',
