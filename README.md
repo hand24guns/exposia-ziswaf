@@ -41,7 +41,7 @@ Gunakan `npm run build:offline` lalu `npm run preview:offline`. Buka [edisi Offl
 3. Aktifkan mode pesawat dan matikan Wi-Fi. Buka lagi dari ikon, pastikan halaman tampil, lalu pilih **Muat ulang**.
 4. Jika persiapan gagal, hubungkan perangkat ke internet, periksa ruang penyimpanan, lalu pilih **Coba lagi**.
 
-Hanya `apps/offline` yang menghasilkan manifest dan Service Worker. Vite menyusun daftar aset lokal saat build. Workbox menyimpan aset per revisi dalam cache `amilin-offline-shell` dan memperbaruinya saat versi baru terpasang. Sejak Tahap 3.3 status siap memerlukan cache lengkap dan database lokal yang valid. Pratinjau HTTPS sudah mencakup Tahap 3.7. Untuk memperbarui instalasi lama, buka aplikasi saat terhubung ke internet, tutup semua tab dan jendela ZISWAF, lalu buka kembali dari ikon. Jangan menghapus data situs.
+Hanya `apps/offline` yang menghasilkan manifest dan Service Worker. Vite menyusun daftar aset lokal saat build. Workbox menyimpan aset per revisi dalam cache `amilin-offline-shell` dan memperbaruinya saat versi baru terpasang. Sejak Tahap 3.3 status siap memerlukan cache lengkap dan database lokal yang valid. Pratinjau HTTPS sudah mencakup Tahap 4.1. Untuk memperbarui instalasi lama, buka aplikasi saat terhubung ke internet, tunggu **Siap digunakan tanpa internet**, tutup semua tab dan jendela ZISWAF, lalu buka kembali dari ikon. Jangan menghapus data situs.
 
 ### Menguji registrasi awal Offline
 
@@ -93,7 +93,7 @@ Jalankan `npm run test:browser -- tests/dashboard.spec.ts` setelah ketiga build 
 
 ### Menguji kategori Offline pada Tahap 4.1
 
-Gunakan [build lokal](http://localhost:4174/) dengan data contoh. Pada saat pengembangan 4.1, [pratinjau HTTPS](https://amilin-off.exposia.web.id/) masih memakai 3.7.
+Gunakan [pratinjau HTTPS](https://amilin-off.exposia.web.id/) atau [build lokal](http://localhost:4174/) dengan data contoh. Untuk instalasi 3.7, ikuti petunjuk pembaruan di atas. Akun dan pengaturan lama tetap tersedia pada alamat dan profil browser yang sama.
 
 1. Tunggu **Siap digunakan tanpa internet** dan putuskan jaringan. Masuk sebagai Superadmin. Buka **Pengaturan → Kategori**. Periksa enam kategori aktif dan jenis aset masing-masing.
 2. Nonaktifkan **Wakaf** lalu pilih **Simpan kategori**. Tutup pengaturan. Wakaf hilang dari daftar aktif di dashboard. Muat ulang dan masuk lagi. Periksa status Wakaf dan aktifkan kembali dengan tombol yang sama.
