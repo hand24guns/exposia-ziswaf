@@ -14,6 +14,8 @@ import {
   editableRoles,
   type OfflinePermission,
 } from '../../../packages/domain/offlinePermissions'
+import { categories } from '../../../packages/domain/categories'
+import { categorySnapshot } from '../../../packages/validation/categories'
 import type { LocalUser } from '../../../packages/validation/offlineSettings'
 import { inspectRegistration, registerInstallation } from './registration'
 import { authenticate, forgetSession, recordLogout } from './authentication'
@@ -52,6 +54,13 @@ const edit = (user: LocalUser) => ({
   fullName: user.full_name,
   isActive: user.is_active,
 })
+const [fitrah, mal] = categories
+const initialCategories = categorySnapshot([])!
+const disableFitrah = {
+  kind: 'categories',
+  revision: null,
+  active: { ...initialCategories.active, [fitrah.id]: false },
+}
 let session: OfflineSession
 
 async function login({ username, password }: { username: string; password: string }) {
@@ -167,7 +176,7 @@ it.each(editableRoles)(
     await expect(
       readSettings({ ...unprivileged, role: 'Superadmin', userId: session.userId }),
     ).rejects.toThrow(AccessDenied)
-    for (const input of [org, permissions(), edit(await other()), create])
+    for (const input of [org, permissions(), edit(await other()), create, disableFitrah])
       await expect(saveSettings(unprivileged, input)).rejects.toThrow(AccessDenied)
     for (const permission of ['backup.restore', 'backup.merge'] as const)
       await expect(allowed(unprivileged, permission)).rejects.toThrow(AccessDenied)
@@ -205,6 +214,7 @@ it('menolak matriks tidak lengkap, peran atau izin tambahan, isian tidak valid d
     { Superadmin: matrix.Admin },
     { Admin: {} },
     { Admin: { ...matrix.Admin, 'backup.merge': true } },
+    { Admin: { ...matrix.Admin, 'categories.manage': true } },
     { Admin: { ...matrix.Admin, 'receipt.create': 'true' } },
     { Admin: { ...matrix.Admin, reset: true } },
   ]) {
@@ -271,6 +281,7 @@ it('mengakhiri sesi lama setelah perubahan akses walaupun peran dikembalikan', a
   const second = await login(create)
   await saveSettings(session, { ...edit(await other()), role: 'Admin' })
   await expect(saveSettings(second, org)).rejects.toThrow(AccessDenied)
+  await expect(saveSettings(second, disableFitrah)).rejects.toThrow(AccessDenied)
   await saveSettings(session, { ...edit(await other()), role: 'Superadmin' })
   await expect(readSettings(second)).rejects.toThrow(AccessDenied)
   await saveSettings(await login(create), org)
@@ -315,6 +326,7 @@ it('membatalkan setiap jenis perubahan beserta kredensial saat audit gagal', asy
     { ...edit(before.users[0]!), fullName: 'Data Baru' },
     create,
     permissions(),
+    disableFitrah,
   ]) {
     await expect(saveSettings(session, input)).rejects.toMatchObject({ name: 'QuotaExceededError' })
     expect(await readSettings(session)).toEqual(before)
@@ -353,4 +365,99 @@ it('membatasi pengaturan pada organisasi, instalasi dan kredensial yang masih ut
   await Dexie.delete(databaseName)
   await expect(readSettings(current)).rejects.toThrow()
   expect(await Dexie.exists(databaseName)).toBe(false)
+})
+
+it('mempertahankan transaksi, detail dan jejak audit saat kategori nonaktif lalu aktif kembali', async () => {
+  const original = await readSettings(session)
+  expect(original.categories).toEqual(initialCategories)
+  const header = {
+    id: crypto.randomUUID(),
+    category_id: fitrah.id,
+    status: 'void',
+    void_reason: 'Contoh',
+  }
+  const item = {
+    id: crypto.randomUUID(),
+    transaction_id: header.id,
+    asset_type: 'money',
+    amount: 1000,
+  }
+  const previous = await audits()
+  await withInstallation('rw', async (db) => {
+    expect(await db.table('categories').count()).toBe(0)
+    await db.table('transactions').add(header)
+    await db.table('transaction_items').add(item)
+  })
+  await saveSettings(session, { kind: 'categories', ...initialCategories })
+  expect(await audits()).toEqual(previous)
+  await saveSettings(session, disableFitrah)
+  const changed = (await readSettings(session)).categories!
+  expect(changed.active).toEqual(disableFitrah.active)
+  expect((await readProfile(session)).activeCategories).not.toContain(fitrah.name)
+  expect(await withInstallation('r', (db) => db.table('categories').count())).toBe(6)
+  await saveSettings(session, {
+    kind: 'categories',
+    revision: changed.revision,
+    active: initialCategories.active,
+  })
+  const restored = (await readSettings(session)).categories!
+  expect(restored.active).toEqual(original.categories!.active)
+  expect(restored.revision).not.toBe(changed.revision)
+  await withInstallation('r', async (db) => {
+    expect(await db.table('transactions').toArray()).toEqual([header])
+    expect(await db.table('transaction_items').toArray()).toEqual([item])
+    const rows = await db.table('categories').toArray()
+    expect(new Set(rows.map((row) => row.id))).toEqual(new Set(categories.map((c) => c.id)))
+  })
+  const logs = await audits()
+  expect(logs).toHaveLength(previous.length + 2)
+  expect(logs).toEqual(expect.arrayContaining(previous))
+  for (const { revision, active } of [changed, restored]) {
+    const enabled = active[fitrah.id]
+    expect(logs.find((row) => row.id === revision)).toMatchObject({
+      action: 'categories.updated',
+      actor_id: session.userId,
+      organization_id: session.organizationId,
+      changes: [
+        { target_id: fitrah.id, before: { is_active: !enabled }, after: { is_active: enabled } },
+      ],
+    })
+  }
+})
+
+it('hanya menerima satu revisi saat dua tab mengubah kategori bersamaan', async () => {
+  const second = await login(initial)
+  const otherChange = { ...disableFitrah, active: { ...initialCategories.active, [mal.id]: false } }
+  const results = await Promise.allSettled([
+    saveSettings(session, disableFitrah),
+    saveSettings(second, otherChange),
+  ])
+  const failed = results.find((result) => result.status === 'rejected')
+  expect(failed?.reason).toBeInstanceOf(StaleSettings)
+  expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1)
+  const current = (await readSettings(session)).categories!
+  expect(current.active).toEqual(
+    results[0].status === 'fulfilled' ? disableFitrah.active : otherChange.active,
+  )
+  expect((await audits()).filter((log) => log.action === 'categories.updated')).toHaveLength(1)
+})
+
+it('tidak mengaktifkan ulang atau menimpa kategori yang rusak dan tetap menyediakan pengaturan lain', async () => {
+  await saveSettings(session, disableFitrah)
+  const changed = (await readSettings(session)).categories!
+  await withInstallation('rw', (db) => db.table('categories').update(mal.id, { is_active: 'true' }))
+  expect((await readProfile(session)).activeCategories).toBeNull()
+  const corrupted = await readSettings(session)
+  expect(corrupted.categories).toBeNull()
+  expect(corrupted.users).toHaveLength(1)
+  const before = await audits()
+  await expect(
+    saveSettings(session, {
+      ...disableFitrah,
+      revision: changed.revision,
+      active: initialCategories.active,
+    }),
+  ).rejects.toThrow()
+  expect(await audits()).toEqual(before)
+  expect((await readSettings(session)).categories).toBeNull()
 })

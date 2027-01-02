@@ -17,6 +17,8 @@ import { readSettings, saveSettings, type SettingsSnapshot } from '../settings'
 import UserEditor from './UserEditor.vue'
 import PermissionsEditor from './PermissionsEditor.vue'
 import OrganizationEditor from './OrganizationEditor.vue'
+import CategoryEditor from './CategoryEditor.vue'
+import tags from 'bootstrap-icons/icons/tags.svg'
 import people from 'bootstrap-icons/icons/people.svg'
 import shield from 'bootstrap-icons/icons/shield-check.svg'
 import building from 'bootstrap-icons/icons/buildings.svg'
@@ -34,6 +36,7 @@ const tabs = [
   { key: 'users', label: 'Pengguna', icon: people },
   { key: 'permissions', label: 'Master izin', icon: shield },
   { key: 'organization', label: 'Organisasi', icon: building },
+  { key: 'categories', label: 'Kategori', icon: tags },
 ] as const
 type Tab = (typeof tabs)[number]['key']
 const tab = ref<Tab>('users')
@@ -85,6 +88,7 @@ const messages = {
   user: 'Perubahan pengguna disimpan.',
   permissions: 'Izin baru berlaku untuk semua pengguna dengan peran tersebut.',
   organization: 'Identitas organisasi disimpan.',
+  categories: 'Status kategori disimpan.',
 }
 
 async function save(input: SettingsChange) {
@@ -227,6 +231,20 @@ onBeforeUnmount(() => {
           :busy="busy"
           @save="save"
         />
+        <template v-else-if="tab === 'categories'">
+          <CategoryEditor
+            v-if="data.categories"
+            :key="data.categories.revision ?? 'initial'"
+            :snapshot="data.categories"
+            :busy="busy"
+            @edit="notice = error = ''"
+            @save="save"
+          />
+          <div v-else tabindex="-1" role="alert" class="feedback failed">
+            Data kategori tidak lengkap atau rusak. Periksa penyimpanan dan versi aplikasi.
+            <button type="button" :disabled="busy" @click="load">Muat data terbaru</button>
+          </div>
+        </template>
         <OrganizationEditor
           v-else
           :organization="data.organization"

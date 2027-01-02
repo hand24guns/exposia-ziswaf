@@ -120,9 +120,22 @@ onMounted(() => {
         </article>
       </div>
       <p v-else>Peran Anda belum memiliki izin pencatatan. Hubungi Superadmin jika diperlukan.</p>
-      <p v-if="visibleDirections.length" class="availability">
-        Pencatatan belum tersedia dalam pratinjau ini.
-      </p>
+      <template v-if="visibleDirections.length">
+        <div class="category-summary" aria-live="polite">
+          <strong>Kategori aktif</strong>
+          <span v-if="!profile.activeCategories"
+            >Data kategori tidak bisa dibaca.
+            {{ profile.canManage ? 'Periksa Pengaturan → Kategori.' : 'Hubungi Superadmin.' }}</span
+          >
+          <span v-else-if="!profile.activeCategories.length">Belum ada kategori aktif.</span>
+          <template v-else>
+            <span v-for="name in profile.activeCategories" :key="name" class="category">{{
+              name
+            }}</span>
+          </template>
+        </div>
+        <p class="availability">Pencatatan belum tersedia dalam pratinjau ini.</p>
+      </template>
     </section>
     <SettingsDialog
       v-if="settingsOpen && profile.canManage"
@@ -344,6 +357,25 @@ h3 {
 .outgoing img {
   filter: brightness(0) saturate(100%) invert(39%) sepia(92%) saturate(670%) hue-rotate(359deg);
 }
+.category-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  color: #375f56;
+  font-size: 0.89rem;
+  gap: 0.45rem;
+  margin-top: 1.2rem;
+}
+.category-summary strong {
+  margin-right: 0.45rem;
+  font-weight: 650;
+}
+.category {
+  background: #e3f0e9;
+  color: #135745;
+  border-radius: 2rem;
+  padding: 0.26rem 0.7rem;
+}
 .availability {
   margin-top: 0.8rem;
 }
@@ -390,6 +422,9 @@ h3 {
   }
   button:first-child {
     flex: 1 1 auto;
+  }
+  .category-summary strong {
+    width: 100%;
   }
   .summary-header {
     margin: 1.4rem 0 0.8rem;

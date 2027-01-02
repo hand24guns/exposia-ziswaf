@@ -1,10 +1,10 @@
 # EXPOSIA ZISWAF
 ## Product Requirements & Technical Architecture
-**Dokumen dasar pengembangan | Versi 1.14.1 | 2 Januari 2027**
+**Dokumen dasar pengembangan | Versi 1.15 | 2 Januari 2027**
 
-**Tahap 3.7 sudah masuk ke `main` dan tayang di [pratinjau Offline](https://amilin-off.exposia.web.id/).** Setelah login dan pemeriksaan izin, petugas melihat **Dashboard Offline** dengan identitas organisasi, peran dan pratinjau jenis pencatatan sesuai izin. Lihat Bagian 7.8 untuk perilaku dashboard dan Bagian 13 untuk hasil pengujian.
+**Tahap 3 ditutup. Tahap 4 dimulai dengan master kategori Offline.** Enam kategori aktif sejak awal. Pada build lokal 4.1, Superadmin dapat mengubah status melalui **Pengaturan → Kategori**. Perubahan tidak menghapus riwayat. Lihat Bagian 5.6, 8.8 dan 13.
 
-Untuk memperbarui instalasi 3.6, buka aplikasi saat terhubung ke internet. Setelah aplikasi siap, tutup semua tab dan jendela ZISWAF, lalu buka kembali dari ikon. Jangan hapus data situs agar akun lokal tetap tersedia. Uji pada HP fisik masih terbuka. Tahap 4 belum dimulai.
+[Pratinjau Offline di Cloudflare](https://amilin-off.exposia.web.id/) masih menggunakan versi 3.7. Pengujian pada HP fisik tetap terbuka. Formulir transaksi menyusul pada Tahap 4. Pekerjaan Online dimulai pada Tahap 7.
 
 ---
 
@@ -165,7 +165,8 @@ Service Worker hanya mengontrol origin Offline dengan cakupan `/`. Simpan halama
 9. Mulai Tahap 3.5, setelah aplikasi siap, halaman awal instalasi terdaftar menampilkan **Masuk ke akun lokal**. Isi username dan kata sandi akun setempat, lalu pilih **Masuk**. Saat berhasil, periksa nama petugas, peran dan organisasi di layar **Sesi aktif**. Pada versi 3.5 dan 3.6, identitas ini muncul di panel akun.
 10. Mulai Tahap 3.6, Superadmin memilih **Pengaturan** untuk menambah petugas, mengubah peran dan status akun, mengatur izin per peran atau memperbarui identitas organisasi. Admin dan Staf/Panitia Amil memilih **Izin saya** untuk memeriksa izin sendiri. Fitur transaksi, laporan dan cadangan mengikuti tahap masing-masing.
 11. Mulai Tahap 3.7, setelah profil diperiksa, **Dashboard Offline** menggantikan panel akun di halaman utama. Periksa identitas, izin, status jaringan dan kesiapan aplikasi. Kartu **Penerimaan** dan **Penyaluran** hanya menunjukkan jenis pencatatan sesuai Bagian 7.8.
-12. Pilih **Keluar** sebelum berganti petugas. Ulangi di setiap tab yang masih aktif. Setelah keluar, menutup atau memuat ulang aplikasi, pengguna harus masuk lagi. Lihat Bagian 7.7.
+12. Pada build 4.1, petugas dengan izin penerimaan atau penyaluran melihat daftar kategori aktif di dashboard. Superadmin membuka **Pengaturan → Kategori**, memilih status lalu menekan **Simpan kategori**. Periksa hasilnya setelah keluar dari pengaturan.
+13. Pilih **Keluar** sebelum berganti petugas. Ulangi di setiap tab yang masih aktif. Setelah keluar, menutup atau memuat ulang aplikasi, pengguna harus masuk lagi. Lihat Bagian 7.7.
 
 Catatan:
 - Jika pengguna kembali membuka landing page, tombol Offline tetap mengarah ke PWA yang sama.
@@ -253,6 +254,15 @@ Penyaluran dapat dicatat:
 - Kepada kelompok penerima.
 
 Sistem harus menyimpan snapshot nama penerima/kelompok pada transaksi agar perubahan master data di kemudian hari tidak mengubah histori transaksi.
+
+### 5.6 Master kategori Offline
+
+Pada 2 Januari 2027 pemilik menetapkan bahwa keenam kategori di Bagian 5 aktif sejak awal. Hanya Superadmin dapat menonaktifkan atau mengaktifkan kembali kategori. Pertahankan seluruh riwayat beserta rincian transaksi dan audit.
+
+- Pengaturan berlaku untuk penerimaan dan penyaluran pada instalasi setempat. Nama dan pilihan aset mengikuti tabel di Bagian 5. Pengaturan hanya mengubah status. Aplikasi tidak menyediakan penambahan, penggantian nama atau penghapusan kategori.
+- Dashboard menampilkan nama kategori aktif bagi petugas yang memiliki setidaknya satu izin pencatatan. Perubahan yang disimpan memperbarui dashboard melalui mekanisme antartab di Bagian 7.7.
+- Pada 4.1, Superadmin dapat menonaktifkan seluruh kategori. Aplikasi memperingatkan dampaknya sebelum penyimpanan dan menampilkan keadaan kosong di dashboard. Izin petugas tetap sama.
+- Untuk transaksi baru, baca ulang status kategori di dalam transaksi database bersama pemeriksaan izin. Gunakan daftar kategori lengkap saat membaca riwayat, termasuk yang sudah nonaktif. Aturan status ini tidak mengubah ketentuan laporan transaksi void di Bagian 6.
 
 ## 6. Aturan Bisnis dan Integritas Data
 
@@ -369,10 +379,13 @@ Staf/Panitia Amil merupakan satu peran. Semua akun Offline yang aktif dapat masu
 | Mengelola pengguna, peran akun dan status aktif | Ya | Tidak | Tidak | 3.6 |
 | Mengubah identitas organisasi | Ya | Tidak | Tidak | 3.6 |
 | Mengatur master izin | Ya | Tidak | Tidak | 3.6 |
+| Mengaktifkan atau menonaktifkan kategori | Ya | Tidak | Tidak | 4.1 |
 | Memulihkan cadangan (restore) | Ya | Tidak | Tidak | 6 |
 | Menggabungkan data (merge) | Ya | Tidak | Tidak | 6 |
 
 **Pengaturan per peran.** Hanya Superadmin dapat mengubah lima baris pertama untuk Admin dan Staf/Panitia Amil. Setiap perubahan berlaku untuk semua akun dengan peran yang dipilih di instalasi itu. Tidak ada pengecualian per pengguna. Izin Superadmin terkunci. Hak pengelolaan, restore dan merge tidak dapat diberikan kepada peran lain. Menonaktifkan semua izin operasional suatu peran tidak mencabut hak login akun aktif.
+
+**Kategori Offline.** Izin `categories.manage` terkunci untuk Superadmin. Pengaturan ini tidak masuk ke matriks lima izin operasional. Saat menyimpan, gunakan `requirePermission` di dalam transaksi tulis yang sama dengan perubahan kategori dan audit.
 
 **Pengguna lokal.** Superadmin dapat menambah akun aktif dengan salah satu dari tiga peran, memperbarui nama, mengganti peran serta menonaktifkan atau mengaktifkan kembali akun. Formulir baru memilih Staf/Panitia Amil sebagai nilai awal. Gunakan aturan username dan kata sandi Bagian 7.6. Akun nonaktif mempertahankan riwayat, kredensial dan username. Jangan hapus akun atau membuka ulang pendaftaran. Pada 3.6, username tetap setelah dibuat dan tidak tersedia penggantian kata sandi. Sebagai pengaman, Superadmin dapat mengganti nama sendiri tetapi tidak dapat menurunkan peran atau menonaktifkan akun sendiri. Operasi terhadap Superadmin lain harus tetap menyisakan pelaku yang aktif.
 
@@ -520,6 +533,15 @@ Dexie tetap pada versi 3 dengan sepuluh tabel. Kunci, indeks dan tabel tidak ber
 - **Izin.** Sebelum penyimpanan pertama, gunakan matriks awal Bagian 7.5 tanpa menulis ke database. Simpan satu baris `settings` dengan `key` bernilai `role_permissions`, UUID, matriks lengkap dua peran × lima nilai boolean, revisi dan waktu pembaruan. Tolak baris rusak, kolom yang tidak dikenal atau izin yang kurang.
 - **Benturan perubahan.** Gunakan UUID peristiwa audit sebagai `revision` untuk perubahan akun, identitas dan matriks. Rekaman awal tanpa revisi diterima. Tolak penyimpanan dari formulir yang versinya tertinggal dan tawarkan **Muat data terbaru**. Perubahan peran atau status juga memperbarui `users.access_revision`. Cocokkan nilai tersebut dengan revisi saat login.
 - **Audit.** Simpan `user.created`, `user.updated`, `organization.updated` atau `permissions.updated` dalam transaksi yang sama dengan perubahan. Rekam UUID pelaku, organisasi, objek sasaran dan waktu. Catat perubahan peran, status atau matriks sebelum dan sesudah, serta penanda perubahan nama atau daftar kolom organisasi yang berubah. Jangan sertakan kredensial, isian pribadi atau data sesi. Jika audit gagal, batalkan seluruh perubahan.
+
+### 8.8 Master kategori Offline pada Tahap 4.1
+
+Gunakan katalog bersama di `packages/domain/categories.ts`. Setiap kategori memiliki UUID tetap lintas instalasi, nama dan pilihan aset. Beras untuk zakat fitrah menggunakan `goods` dengan nama barang `beras`. Wakaf menerima barang yang memiliki nama. Fidyah menerima uang atau paket makanan. Pemeriksaan ini mencakup kecocokan kategori dan aset. Validasi jumlah, satuan, nominal dan pihak dilengkapi pada tahap transaksi.
+
+- **Dexie tetap versi 3 dengan sepuluh tabel.** Tidak ada perubahan kunci atau indeks. Selama tabel `categories` kosong, baca enam kategori aktif dari katalog tanpa menuliskan data baru. Cara ini berlaku untuk instalasi baru dan pengguna versi 3.7. Pendaftaran awal tetap memerlukan instalasi kosong.
+- **Formulir mengirim satu nilai boolean untuk tiap UUID** beserta revisi terakhir atau `null` untuk kondisi awal. Validasi di formulir dan saat menyimpan. Tolak kategori yang hilang, asing atau nilai yang salah. Simpan seluruh pilihan sebagai satu kesatuan. Setiap baris `categories` memuat `id`, `is_active`, `revision` dan `updated_at`. Enam baris memakai revisi dan waktu yang sama.
+- **Setiap penyimpanan yang mengubah status membuat satu peristiwa `categories.updated`.** UUID peristiwa menjadi revisi. Catat pelaku, organisasi, waktu dan daftar `changes` dengan UUID sasaran serta status sebelum dan sesudah untuk kategori yang berubah saja. Jika audit gagal, batalkan seluruh penulisan. Penyimpanan tanpa perubahan tidak menghasilkan audit baru.
+- **Tolak revisi lama** dan tawarkan **Muat data terbaru**. Jika tabel sudah berisi data, pastikan ada tepat enam UUID yang dikenali dengan status valid dan satu revisi. Jika pemeriksaan gagal, tampilkan peringatan, blokir penyimpanan kategori dan biarkan pengaturan lain dapat dibuka. Jangan menimpa data bermasalah dengan nilai awal.
 
 ## 9. Export dan Import JSON
 
@@ -867,15 +889,38 @@ Pemilik menyetujui pengerjaan Tahap 3.7. Seluruh 86 berkas awal cabang lokal `ph
 
 **Batas pengujian.** Pengujian login, hak akses dan penggunaan tanpa jaringan memakai data contoh pada build lokal. Pemasangan melalui sistem operasi, pembukaan dari ikon, kinerja login dan penggunaan dalam mode pesawat pada HP fisik masih perlu diperiksa. Kartu pencatatan hanya berupa pratinjau. Transaksi, laporan, cadangan dan reset belum tersedia.
 
+**Penutupan Tahap 3 pada 2 Januari 2027**
+
+Pemilik menyetujui penutupan Tahap 3 dan dimulainya Tahap 4. Seluruh langkah 3.1–3.7 sudah masuk ke `main` dan tayang di Cloudflare. Isi 88 berkas awal cocok dengan [commit 86e44ad di GitHub](https://github.com/hand24guns/exposia-ziswaf/commit/86e44adb77166fbadb4672aea54eff1c314c76ae). Saat diuji ulang, seluruh 110 uji unit dan 114 uji Playwright lulus. Hasil build ketiga aplikasi identik dengan hasil build rilis 3.7.
+
+**Uji pada HP fisik masih terbuka.** Catat model perangkat dan browser saat menguji pemasangan dari browser, pembukaan dari ikon, login dan pembukaan ulang dalam mode pesawat dengan Wi-Fi mati. Periksa pergantian akun dan perubahan izin. Pertahankan data situs saat memperbarui aplikasi. Hasil emulasi tidak mencakup pengujian ini.
+
 ### Tahap 4: Domain dan transaksi
-- Master kategori.
-- Master parties.
-- Penerimaan.
-- Penyaluran.
-- Item transaksi.
-- Validasi kategori/aset.
-- Void dan audit log.
-- Uji skenario zakat fitrah multi-orang dan penerima kelompok.
+
+Tahap 4 mengembangkan aturan bersama dan alur transaksi Offline secara bertahap. Pembagian berikut adalah rencana kerja. Lingkup 4.2 dan seterusnya dapat disesuaikan setelah keputusan pada Bagian 15.
+
+| Langkah | Pekerjaan | Status per 2 Januari 2027 |
+|---|---|---|
+| 4.1 | Master kategori, status aktif dan kecocokan jenis aset | Selesai dan lulus uji lokal di cabang `phase-4-1-categories`. Belum digabungkan atau diterbitkan. |
+| 4.2 | Master pihak untuk pemberi, penerima dan kelompok penerima | Belum dimulai. Konfirmasi kategori mustahik dan data wajib sebelum menetapkan skema penerima sesuai butir 3. |
+| 4.3 | Aturan transaksi dan rincian aset, referensi pihak, salinan nama, penyimpanan atomik dan audit | Belum dimulai. Pastikan keputusan terkait sebelum menerapkan validasi besaran. |
+| 4.4 | Penerimaan, termasuk zakat fitrah beberapa orang dalam satu transaksi | Belum dimulai. Konfirmasi acuan dan cara input nominal sesuai butir 1 dan 2. |
+| 4.5 | Penyaluran kepada individu dan kelompok | Belum dimulai. Gunakan aturan penerima dari 4.2. |
+| 4.6 | Pembatalan dengan alasan dan audit, tanpa menghapus transaksi atau rincian | Belum dimulai. |
+| 4.7 | Uji seluruh alur tanpa jaringan, termasuk fitrah beberapa orang, kelompok, pergantian petugas dan pembatalan | Belum dimulai. |
+
+**Tahap 4.1 pada 2 Januari 2027**
+
+Cabang lokal menggunakan isi `main` yang diperiksa saat penutupan Tahap 3. Keputusan pemilik tentang kategori tercatat di Bagian 5.6. Tidak ada perubahan dependensi, rute, skema Dexie atau layanan Cloudflare.
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Kualitas | `npm run check` lulus, termasuk format, lint, pemeriksaan tipe, 124 uji unit dan tiga build. Hasil build landing dan Online identik dengan 3.7. Seluruh 126 uji Playwright lulus di Chromium 158 pada desktop, tablet dan HP emulasi. |
+| Antarmuka | Dua belas uji browser baru memeriksa perubahan status tanpa jaringan, pembaruan dashboard Staf, benturan revisi dan tabel kategori yang tidak lengkap. Pemeriksaan tambahan pada lebar 320–1440 piksel mencakup navigasi, teks status dan tombol simpan. |
+| Akses dan data | Superadmin dapat menyimpan beberapa perubahan sekaligus. Admin dan Staf tidak dapat mengubah status meskipun memiliki semua izin operasional. Uji pembatalan penulisan saat audit gagal dan benturan revisi antartab lulus. Contoh transaksi void, alasan, item dan audit lama tetap sama setelah kategori dinonaktifkan lalu diaktifkan kembali. |
+| Pembaruan dari 3.7 | Simulasi pada profil Chromium dengan dua akun dan izin khusus mempertahankan isi sepuluh tabel setelah pembaruan Service Worker. Setelah server dimatikan, Staf dan Superadmin bisa masuk bergantian. Penonaktifan Wakaf bertahan setelah browser ditutup dan dibuka lagi. Aktivasi kembali mempertahankan enam UUID dan kedua peristiwa audit. |
+
+**Tahap 4.1 mencakup pengaturan kategori dan tampilan kategori aktif di dashboard.** Belum ada formulir penerimaan, penyaluran atau aturan perhitungan zakat. Tiga keputusan pada butir 1–3 Bagian 15 tetap terbuka. Perubahan 4.1 masih lokal. Pratinjau Cloudflare menggunakan 3.7.
 
 ### Tahap 5: Laporan dan cetak
 - Laporan per kategori dan aset.

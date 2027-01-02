@@ -17,6 +17,7 @@ export const requiredPermission = {
   create: 'users.manage',
   user: 'users.manage',
   organization: 'organization.manage',
+  categories: 'categories.manage',
   permissions: 'permissions.manage',
 } as const satisfies Record<SettingsChange['kind'], OfflinePermission>
 

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { editableRoles, operationalPermissions } from '../domain/offlinePermissions'
+import { categoryStatesSchema } from './categories'
 import { roleNameSchema, uuidSchema } from './index'
 import { registrationSchema } from './registration'
 
@@ -65,6 +66,7 @@ export const settingsChangeSchema = z.discriminatedUnion('kind', [
     isActive: z.boolean(),
   }),
   z.strictObject({ kind: z.literal('organization'), revision, organizationName, address, phone }),
+  z.strictObject({ kind: z.literal('categories'), revision, active: categoryStatesSchema }),
   z.strictObject({ kind: z.literal('permissions'), revision, matrix: permissionsSchema }),
 ])
 

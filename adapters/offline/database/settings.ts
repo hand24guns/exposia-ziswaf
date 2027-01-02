@@ -10,12 +10,14 @@ import {
   userChanges,
 } from '../../../packages/application/offlineSettings'
 import type { UUID } from '../../../packages/domain'
+import { categories } from '../../../packages/domain/categories'
 import {
   canOffline,
   defaultPermissions,
   type OfflinePermission,
 } from '../../../packages/domain/offlinePermissions'
 import { uuidSchema } from '../../../packages/validation'
+import { categorySnapshot } from '../../../packages/validation/categories'
 import {
   localUserSchema,
   organizationRecord,
@@ -25,9 +27,45 @@ import {
 } from '../../../packages/validation/offlineSettings'
 import { deriveCredential, type Credential } from '../auth/credential'
 import { requireActor } from './authentication'
-import { withInstallation } from './schema'
+import { IncompatibleDatabase, withInstallation } from './schema'
 
 const newId = () => uuidSchema.parse(crypto.randomUUID())
+
+async function readCategories(db: Dexie) {
+  const rows = await db
+    .table('categories')
+    .limit(categories.length + 1)
+    .toArray()
+  return categorySnapshot(rows)
+}
+
+async function updateCategories(
+  db: Dexie,
+  change: Extract<SettingsChange, { kind: 'categories' }>,
+  revision: UUID,
+  now: string,
+) {
+  const current = await readCategories(db)
+  if (!current) throw new IncompatibleDatabase()
+  if (current.revision !== change.revision) throw new StaleSettings()
+  const changes = categories
+    .filter(({ id }) => current.active[id] !== change.active[id])
+    .map(({ id }) => ({
+      target_id: id,
+      before: { is_active: current.active[id] },
+      after: { is_active: change.active[id] },
+    }))
+  if (!changes.length) return null
+  await db.table('categories').bulkPut(
+    categories.map(({ id }) => ({
+      id,
+      is_active: change.active[id],
+      revision,
+      updated_at: now,
+    })),
+  )
+  return { action: 'categories.updated', changes }
+}
 
 async function readPermissions(db: Dexie) {
   const row = await db.table('settings').where('key').equals('role_permissions').first()
@@ -54,10 +92,17 @@ export function readProfile(session: OfflineSession) {
   return withInstallation('r', async (db, meta) => {
     const { actor, organization } = await requireActor(db, meta.installation_id, session)
     const { matrix } = await readPermissions(db)
+    const operations = allowedOperations(actor, matrix)
+    const canRecord =
+      operations.includes('receipt.create') || operations.includes('distribution.create')
+    const catalog = canRecord ? await readCategories(db) : null
     return {
       fullName: actor.full_name,
       organizationName: organization.name,
-      operations: allowedOperations(actor, matrix),
+      operations,
+      activeCategories: catalog
+        ? categories.filter(({ id }) => catalog.active[id]).map(({ name }) => name)
+        : null,
       canManage: canOffline(actor.role, 'permissions.manage', matrix),
     }
   })
@@ -71,12 +116,21 @@ export function readSettings(session: OfflineSession) {
       session,
       'permissions.manage',
     )
-    for (const permission of ['users.manage', 'organization.manage'] as const) {
+    for (const permission of [
+      'users.manage',
+      'organization.manage',
+      'categories.manage',
+    ] as const) {
       if (!canOffline(actor.role, permission, permissions.matrix)) throw new AccessDenied()
     }
     const users = localUserSchema.array().parse(await db.table('users').toArray())
     users.sort((a, b) => a.full_name.localeCompare(b.full_name, 'id'))
-    return { users, organization: organizationRecord.parse(organization), permissions }
+    return {
+      users,
+      organization: organizationRecord.parse(organization),
+      permissions,
+      categories: await readCategories(db),
+    }
   })
 }
 export type SettingsSnapshot = Awaited<ReturnType<typeof readSettings>>
@@ -143,6 +197,8 @@ async function persist(
         fields: (['name', 'address', 'phone'] as const).filter((key) => values[key] !== org[key]),
       }
     }
+    case 'categories':
+      return updateCategories(db, change, revision, now)
     case 'permissions': {
       if (permissions.revision !== change.revision) throw new StaleSettings()
       const id = permissions.id ?? newId()
@@ -181,6 +237,7 @@ export async function saveSettings(session: OfflineSession, input: unknown, sign
     const id = newId()
     const now = new Date().toISOString()
     const event = await persist(db, context, change, credential, id, now)
+    if (event === null) return
     await db.table('audit_logs').add({
       id,
       ...event,

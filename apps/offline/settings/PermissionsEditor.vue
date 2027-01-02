@@ -57,7 +57,7 @@ watch(
       <img :src="lock" width="18" height="18" alt="" />
       <p>
         Superadmin selalu memiliki semua izin. Hanya Superadmin yang dapat mengelola pengguna,
-        organisasi dan izin, memulihkan cadangan serta menggabungkan data.
+        organisasi, kategori dan izin, memulihkan cadangan serta menggabungkan data.
       </p>
     </div>
     <div class="form-actions">
