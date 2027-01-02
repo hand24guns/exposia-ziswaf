@@ -1,10 +1,10 @@
 # EXPOSIA ZISWAF
 ## Product Requirements & Technical Architecture
-**Dokumen dasar pengembangan | Versi 1.15 | 2 Januari 2027**
+**Dokumen dasar pengembangan | Versi 1.15.1 | 2 Januari 2027**
 
-**Tahap 3 ditutup. Tahap 4 dimulai dengan master kategori Offline.** Enam kategori aktif sejak awal. Pada build lokal 4.1, Superadmin dapat mengubah status melalui **Pengaturan → Kategori**. Perubahan tidak menghapus riwayat. Lihat Bagian 5.6, 8.8 dan 13.
+**Tahap 3 ditutup. Tahap 4.1 sudah tayang di [pratinjau Offline](https://amilin-off.exposia.web.id/).** Enam kategori aktif sejak awal. Hanya Superadmin dapat menonaktifkan dan mengaktifkannya kembali melalui **Pengaturan → Kategori**. Riwayat tetap tersimpan. Lihat Bagian 5.6, 8.8 dan 13.
 
-[Pratinjau Offline di Cloudflare](https://amilin-off.exposia.web.id/) masih menggunakan versi 3.7. Pengujian pada HP fisik tetap terbuka. Formulir transaksi menyusul pada Tahap 4. Pekerjaan Online dimulai pada Tahap 7.
+Pengujian pada HP fisik masih terbuka. Tahap 4.2 akan membahas data pemberi dan penerima. Formulir transaksi menyusul pada Tahap 4. Pekerjaan Online dimulai pada Tahap 7.
 
 ---
 
@@ -42,7 +42,7 @@ Desktop menjadi prioritas desain dan pengujian. Landing page serta kedua edisi a
 
 ## 3. Struktur Domain dan Deployment
 
-Pemilik menetapkan ketiga alamat produksi pada 31 Desember 2026. Pemilik mengizinkan penggunaan alamat produksi sebagai staging sementara untuk peninjauan Tahap 2 serta uji pemasangan, penyimpanan, pendaftaran, login, pengaturan dan dashboard Offline pada Tahap 3.1–3.7 sesuai Bagian 3.6. Persiapan rilis operasional tetap di Tahap 8.
+Pemilik menetapkan ketiga alamat produksi pada 31 Desember 2026. Pemilik mengizinkan penggunaan alamat produksi sebagai staging sementara untuk peninjauan Tahap 2, pengujian Offline pada Tahap 3.1–3.7 dan pengujian kategori pada Tahap 4.1 sesuai Bagian 3.6. Persiapan rilis operasional tetap di Tahap 8.
 
 | Target | Alamat produksi | Peran |
 |---|---|---|
@@ -149,6 +149,8 @@ Service Worker hanya mengontrol origin Offline dengan cakupan `/`. Simpan halama
 **Uji pengaturan Offline pada 1 Januari 2027.** Pemilik menyetujui commit, push, penggabungan Tahap 3.6 ke `main` dan deployment ke Cloudflare. Hanya Worker `amilin-offline` menerima paket baru. Gunakan profil uji terpisah untuk memeriksa pergantian petugas dan perubahan izin. Lihat Bagian 7.5 dan 13.
 
 **Uji dashboard Offline pada 2 Januari 2027.** Pemilik menyetujui commit, push, penggabungan Tahap 3.7 ke `main` dan deployment ke Cloudflare. Hanya Worker `amilin-offline` menerima paket baru. Pengujian memakai data contoh. Periksa kartu di dashboard sesuai izin petugas dan coba buka kembali aplikasi tanpa jaringan. Lihat Bagian 7.8 dan 13.
+
+**Uji kategori Offline pada 2 Januari 2027.** Pemilik menyetujui commit dan deployment Tahap 4.1. Hanya Worker `amilin-offline` menerima paket baru. Untuk memperbarui instalasi 3.7, buka aplikasi dengan internet, tunggu **Siap digunakan tanpa internet**, tutup semua tab dan jendela ZISWAF lalu buka kembali dari ikon. Jangan hapus data situs. Dengan akun uji Superadmin, periksa **Pengaturan → Kategori** dan daftar kategori aktif di dashboard.
 
 ## 4. Alur Pengguna
 
@@ -901,7 +903,7 @@ Tahap 4 mengembangkan aturan bersama dan alur transaksi Offline secara bertahap.
 
 | Langkah | Pekerjaan | Status per 2 Januari 2027 |
 |---|---|---|
-| 4.1 | Master kategori, status aktif dan kecocokan jenis aset | Selesai dan lulus uji lokal di cabang `phase-4-1-categories`. Belum digabungkan atau diterbitkan. |
+| 4.1 | Master kategori, status aktif dan kecocokan jenis aset | Masuk ke `main` dan tayang di Cloudflare. Uji lokal pembaruan dari 3.7 lulus. Uji di HP fisik masih terbuka. |
 | 4.2 | Master pihak untuk pemberi, penerima dan kelompok penerima | Belum dimulai. Konfirmasi kategori mustahik dan data wajib sebelum menetapkan skema penerima sesuai butir 3. |
 | 4.3 | Aturan transaksi dan rincian aset, referensi pihak, salinan nama, penyimpanan atomik dan audit | Belum dimulai. Pastikan keputusan terkait sebelum menerapkan validasi besaran. |
 | 4.4 | Penerimaan, termasuk zakat fitrah beberapa orang dalam satu transaksi | Belum dimulai. Konfirmasi acuan dan cara input nominal sesuai butir 1 dan 2. |
@@ -911,7 +913,7 @@ Tahap 4 mengembangkan aturan bersama dan alur transaksi Offline secara bertahap.
 
 **Tahap 4.1 pada 2 Januari 2027**
 
-Cabang lokal menggunakan isi `main` yang diperiksa saat penutupan Tahap 3. Keputusan pemilik tentang kategori tercatat di Bagian 5.6. Tidak ada perubahan dependensi, rute, skema Dexie atau layanan Cloudflare.
+Pengembangan dimulai dari isi `main` yang diperiksa saat penutupan Tahap 3. Keputusan pemilik tentang kategori tercatat di Bagian 5.6. Dependensi, rute dan skema Dexie tetap sama.
 
 | Pemeriksaan | Hasil |
 |---|---|
@@ -920,7 +922,15 @@ Cabang lokal menggunakan isi `main` yang diperiksa saat penutupan Tahap 3. Keput
 | Akses dan data | Superadmin dapat menyimpan beberapa perubahan sekaligus. Admin dan Staf tidak dapat mengubah status meskipun memiliki semua izin operasional. Uji pembatalan penulisan saat audit gagal dan benturan revisi antartab lulus. Contoh transaksi void, alasan, item dan audit lama tetap sama setelah kategori dinonaktifkan lalu diaktifkan kembali. |
 | Pembaruan dari 3.7 | Simulasi pada profil Chromium dengan dua akun dan izin khusus mempertahankan isi sepuluh tabel setelah pembaruan Service Worker. Setelah server dimatikan, Staf dan Superadmin bisa masuk bergantian. Penonaktifan Wakaf bertahan setelah browser ditutup dan dibuka lagi. Aktivasi kembali mempertahankan enam UUID dan kedua peristiwa audit. |
 
-**Tahap 4.1 mencakup pengaturan kategori dan tampilan kategori aktif di dashboard.** Belum ada formulir penerimaan, penyaluran atau aturan perhitungan zakat. Tiga keputusan pada butir 1–3 Bagian 15 tetap terbuka. Perubahan 4.1 masih lokal. Pratinjau Cloudflare menggunakan 3.7.
+**Penggabungan dan deployment Tahap 4.1 pada 2 Januari 2027**
+
+[PR #8](https://github.com/hand24guns/exposia-ziswaf/pull/8) menggabungkan perubahan pada 18 berkas dari cabang `phase-4-1-categories` ke `main` pada [commit a4029a1](https://github.com/hand24guns/exposia-ziswaf/commit/a4029a1e398d9b8e006f477e1b920ed0a6b82a50). Isi seluruh 94 berkas hasil penggabungan cocok dengan versi yang diuji. Perubahan dalam `EXPOSIA-ZISWAF-Phase-4.1.patch` sudah masuk ke `main` dan tidak perlu diterapkan lagi.
+
+- **Build rilis.** Pengujian ulang pada salinan terpisah dari arsip kode menggunakan dependensi yang telah terpasang dan diperiksa dengan `npm ls --all`. Seluruh pemeriksaan `npm run check`, 124 uji unit, 126 uji Playwright dan simulasi pembaruan dari 3.7 lulus. Ketiga build identik dengan hasil pengujian awal.
+- **Cloudflare.** Worker `amilin-offline` beralih dari `d5f864f2` ke `8ec5041e` pada pukul 16.02 WIB dengan status **Ready** dan 100% trafik. Paket berisi sepuluh berkas build Offline dan salinan `index.html` bernama `daftar.html`. Worker landing dan Online, DNS serta D1 tidak diubah.
+- **Pemeriksaan HTTPS.** [Halaman awal](https://amilin-off.exposia.web.id/) memuat `index-BrVc8Mfp.js` dan `index-C9cnjcfv.css` sesuai build 4.1 serta menampilkan **Siap digunakan tanpa internet** dan **Penyimpanan lokal siap**. Akses langsung dan muat ulang [halaman pendaftaran](https://amilin-off.exposia.web.id/daftar) berhasil. Formulir kosong menampilkan enam pesan validasi. Tombol **Kembali** membuka halaman awal. Tidak ada akun yang dibuat di domain publik.
+
+**Batas pengujian dan fitur.** Pengaturan kategori, hak akses, riwayat dan penggunaan tanpa jaringan diuji secara lokal dengan data contoh. Pengujian dari ikon aplikasi dan dalam mode pesawat pada HP fisik masih terbuka. Tahap 4.1 mencakup pengaturan kategori dan daftar kategori aktif di dashboard. Formulir penerimaan, penyaluran dan aturan perhitungan zakat belum tersedia. Tiga keputusan pada butir 1–3 Bagian 15 tetap terbuka.
 
 ### Tahap 5: Laporan dan cetak
 - Laporan per kategori dan aset.
