@@ -56,7 +56,7 @@ Jika data lama terdeteksi tanpa identitas organisasi yang lengkap, aplikasi meng
 
 ### Menguji login dan sesi lokal
 
-Gunakan [pratinjau Offline](https://amilin-off.exposia.web.id/) atau build lokal Tahap 3.7. Akun yang dibuat dengan versi 3.4 tetap dapat digunakan pada profil browser dan alamat yang sama. Di perangkat bersama, jangan menyimpan kata sandi saat browser menawarkannya.
+Gunakan [pratinjau Offline](https://amilin-off.exposia.web.id/) atau build lokal Tahap 3.7 dan sesudahnya. Akun yang dibuat dengan versi 3.4 tetap dapat digunakan pada profil browser dan alamat yang sama. Di perangkat bersama, jangan menyimpan kata sandi saat browser menawarkannya.
 
 1. Tunggu **Siap digunakan tanpa internet**, lalu putuskan jaringan. Bila instalasi masih kosong, daftarkan organisasi dan akun contoh. Pendaftaran tidak langsung membuat sesi.
 2. Di **Masuk ke akun lokal**, coba kata sandi yang salah. Pastikan kolom kata sandi kosong kembali dan identitas petugas belum muncul. Masuk dengan username dan kata sandi yang benar. Kapitalisasi username boleh berbeda. Spasi dan kapitalisasi kata sandi harus persis sama.
@@ -91,9 +91,22 @@ Gunakan [pratinjau Offline](https://amilin-off.exposia.web.id/) atau [build loka
 
 Jalankan `npm run test:browser -- tests/dashboard.spec.ts` setelah ketiga build tersedia. Playwright memakai profil Chromium sementara untuk memeriksa pembukaan ulang setelah proses browser ditutup. Uji ini terpisah dari pemasangan lewat sistem operasi HP.
 
+### Menguji kategori Offline pada Tahap 4.1
+
+Gunakan [build lokal](http://localhost:4174/) dengan data contoh. Pada saat pengembangan 4.1, [pratinjau HTTPS](https://amilin-off.exposia.web.id/) masih memakai 3.7.
+
+1. Tunggu **Siap digunakan tanpa internet** dan putuskan jaringan. Masuk sebagai Superadmin. Buka **Pengaturan → Kategori**. Periksa enam kategori aktif dan jenis aset masing-masing.
+2. Nonaktifkan **Wakaf** lalu pilih **Simpan kategori**. Tutup pengaturan. Wakaf hilang dari daftar aktif di dashboard. Muat ulang dan masuk lagi. Periksa status Wakaf dan aktifkan kembali dengan tombol yang sama.
+3. Masuk sebagai Staf atau Admin di tab lain. Petugas dengan izin pencatatan melihat perubahan di dashboard. Hanya Superadmin memiliki menu pengelolaan kategori. Coba juga menonaktifkan semua kategori dan periksa peringatannya.
+4. Buka formulir kategori di dua tab Superadmin sebelum menyimpan. Setelah menyimpan di satu tab, coba simpan perubahan di tab kedua. Pilih **Muat data terbaru** untuk memeriksa hasil tab pertama sebelum mengedit lagi.
+
+Tabel `categories` kosong sampai ada perubahan pertama. Setiap penyimpanan yang mengubah status menulis enam baris dengan satu revisi dan satu peristiwa `categories.updated` di `audit_logs`. Nama dan jenis aset ada di katalog bersama. Formulir transaksi belum tersedia.
+
+Jalankan `npm test -- categories offlinePermissions settings.test` untuk memeriksa aturan kategori, hak akses dan penyimpanan. Setelah ketiga build tersedia, jalankan `npm run test:browser -- tests/categories.spec.ts`.
+
 ### Memeriksa database Offline
 
-Gunakan profil browser uji tersendiri dan build lokal pada port 4174. Di DevTools, buka **Application → IndexedDB → exposia-ziswaf-offline**. Periksa sepuluh tabel. Tahap 3.5–3.7 tetap menggunakan skema yang sama dengan 3.4. Saat pertama dibuka, hanya `app_meta` yang berisi data. Pastikan `installation_id` tidak berubah saat dimuat ulang tanpa jaringan dan `schema_version` bernilai 3. Landing dan Online tidak membuat database ini.
+Gunakan profil browser uji tersendiri dan build lokal pada port 4174. Di DevTools, buka **Application → IndexedDB → exposia-ziswaf-offline**. Periksa sepuluh tabel. Tahap 3.5–4.1 tetap menggunakan skema yang sama dengan 3.4. Saat pertama dibuka, hanya `app_meta` yang berisi data. Pastikan `installation_id` tidak berubah saat dimuat ulang tanpa jaringan dan `schema_version` bernilai 3. Landing dan Online tidak membuat database ini.
 
 Jika migrasi menunggu, tutup tab ZISWAF lain. Jika database tidak dapat dibuka, periksa izin penyimpanan dan ruang kosong, lalu muat ulang. Jangan menghapus data situs. Penolakan izin penyimpanan persisten tidak memblokir IndexedDB. Data dapat hilang jika browser membebaskan ruang, data situs dihapus, atau perangkat rusak.
 
